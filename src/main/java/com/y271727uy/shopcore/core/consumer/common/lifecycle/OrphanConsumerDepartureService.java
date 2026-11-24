@@ -4,10 +4,10 @@ import com.y271727uy.shopcore.api.component.consumer.ConsumerOwnershipTarget;
 import com.y271727uy.shopcore.core.consumer.common.entity.EntityConsumerActor;
 import com.y271727uy.shopcore.core.consumer.common.entity.EntityPersistentConsumerMemory;
 import com.y271727uy.shopcore.core.consumer.common.entity.ManualMobConsumerNavigator;
-import com.y271727uy.shopcore.core.order.prompt.overhead.CustomerOverheadOrderPromptService;
 import com.y271727uy.shopcore.core.consumer.common.wait.QueueConsumerPhase;
+import com.y271727uy.shopcore.core.order.prompt.overhead.CustomerOverheadOrderPromptService;
 import com.y271727uy.shopcore.core.order.taking.EntityOrderTakingMemory;
-import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
@@ -15,9 +15,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** Persisted departure handoff, independent of the removed shop and optional NPC mods. */
 public final class OrphanConsumerDepartureService {
-    private static final String ROOT_TAG = "ShopCoreConsumer";
-    private static final String ORPHAN_TAG = "OrphanDeparture";
-    private static final String TARGET_TAG = "DepartureTarget";
+    private static final double DEPARTURE_DISTANCE = 5.0D;
     private static final EntityPersistentConsumerMemory MEMORY = new EntityPersistentConsumerMemory();
     private static final EntityOrderTakingMemory ORDER_TIMING = new EntityOrderTakingMemory();
     private static final ManualMobConsumerNavigator NAVIGATOR = new ManualMobConsumerNavigator();
@@ -29,9 +27,8 @@ public final class OrphanConsumerDepartureService {
             if (!(entity instanceof Mob mob) || mob.isRemoved()) {
                 continue;
             }
-            CompoundTag data = mob.getPersistentData().getCompound(ROOT_TAG);
             EntityConsumerActor actor = new EntityConsumerActor(mob);
-            if (!data.getBoolean(ORPHAN_TAG)) {
+            if (!MEMORY.orphanDeparture(actor)) {
                 var shopPos = MEMORY.shopPos(actor);
                 // A missing chunk is not evidence of a removed shop. Never load it here.
                 if (shopPos.isEmpty() || !level.hasChunkAt(shopPos.get())) {
@@ -51,16 +48,16 @@ public final class OrphanConsumerDepartureService {
             MEMORY.clearShopPos(actor);
             MEMORY.clearOrderId(actor);
             CustomerOverheadOrderPromptService.clear(mob);
-            if (!data.contains(TARGET_TAG)) {
-                MEMORY.setDepartureTarget(actor, NAVIGATOR.prepareDeparture(actor, 5.0D));
-            }
-            CompoundTag savedTarget = data.getCompound(TARGET_TAG);
-            Vec3 target = new Vec3(savedTarget.getDouble("X"), savedTarget.getDouble("Y"), savedTarget.getDouble("Z"));
+            Vec3 target = MEMORY.departureTarget(actor).orElseGet(() -> {
+                Vec3 created = NAVIGATOR.prepareDeparture(actor, DEPARTURE_DISTANCE);
+                MEMORY.setDepartureTarget(actor, created);
+                return created;
+            });
             OrphanDepartureStep step = OrphanDepartureStep.towards(mob.position(), target);
             if (step.finished()) {
-                level.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD,
+                level.sendParticles(ParticleTypes.END_ROD,
                         mob.getX(), mob.getY() + 0.25D, mob.getZ(), 15, 0.1D, 0.2D, 0.1D, 0.05D);
-                data.remove(ORPHAN_TAG);
+                MEMORY.clearOrphanDeparture(actor);
                 mob.discard();
                 continue;
             }

@@ -7,15 +7,16 @@ import com.y271727uy.shopcore.api.shop.ShopFeedback;
 import com.y271727uy.shopcore.api.shop.ShopRuntime;
 import com.y271727uy.shopcore.api.shop.ShopSnapshot;
 import com.y271727uy.shopcore.api.shop.ShopStatus;
+import com.y271727uy.shopcore.api.shop.event.ShopDeliveredEvent;
+import com.y271727uy.shopcore.core.consumer.common.entity.EntityConsumerActor;
+import com.y271727uy.shopcore.core.consumer.common.entity.EntityPersistentConsumerMemory;
+import com.y271727uy.shopcore.core.consumer.common.entity.ManualMobConsumerNavigator;
 import com.y271727uy.shopcore.core.consumer.common.entity.OverheadConsumerLifecycle;
 import com.y271727uy.shopcore.core.consumer.common.movement.ConsumerMovements;
 import com.y271727uy.shopcore.core.consumer.common.runtime.ConsumerOrder;
 import com.y271727uy.shopcore.core.consumer.common.runtime.ConsumerPopulation;
 import com.y271727uy.shopcore.core.consumer.common.runtime.ShopConsumerRuntime;
-import com.y271727uy.shopcore.core.consumer.eazy_npc.player.EazyNpcConsumerActor;
-import com.y271727uy.shopcore.core.consumer.eazy_npc.player.EazyNpcConsumerMemory;
-import com.y271727uy.shopcore.core.consumer.eazy_npc.player.EazyNpcConsumerNavigator;
-import com.y271727uy.shopcore.core.consumer.eazy_npc.player.EazyNpcHumanoidConsumers;
+import com.y271727uy.shopcore.core.consumer.easynpc.EasyNpcHumanoidConsumers;
 import com.y271727uy.shopcore.core.market.demand.DemandCategoryKey;
 import com.y271727uy.shopcore.core.market.demand.OrderComplexity;
 import com.y271727uy.shopcore.core.menu.ListingMenuEntry;
@@ -45,6 +46,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraftforge.common.MinecraftForge;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,8 +65,8 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
     private final Supplier<Direction> facing;
     private final ShopBlockRuntimeBridge bridge = new ShopBlockRuntimeBridge();
     private final DemandPoolCatalog demandPools = new DemandPoolCatalog();
-    private final EazyNpcConsumerMemory memory = new EazyNpcConsumerMemory();
-    private final ShopConsumerRuntime<EazyNpcConsumerActor> consumers;
+    private final EntityPersistentConsumerMemory memory = new EntityPersistentConsumerMemory();
+    private final ShopConsumerRuntime<EntityConsumerActor> consumers;
     private final HeldItemDeliveryInteraction delivery;
     private final ShopLifecycleController<ServerLevel> lifecycle;
     private final ShopOpeningRuleSet openingRules;
@@ -82,22 +84,25 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
         Objects.requireNonNull(feedback, "feedback");
         openingRules = ShopOpeningRuleSet.of(definition.id(),
                 List.of(new MinListingCountRule(definition.minimumListings())));
-        consumers = new ShopConsumerRuntime<>(memory, new EazyNpcConsumerNavigator(),
-                new OverheadConsumerLifecycle<EazyNpcConsumerActor>(definition.consumers().orderWaitTicks(),
+        consumers = new ShopConsumerRuntime<>(memory, new ManualMobConsumerNavigator(),
+                new OverheadConsumerLifecycle<EntityConsumerActor>(definition.consumers().orderWaitTicks(),
                         definition.consumers().waitingText(), this::shopcore$orderBook, () -> {
                             if (host.getLevel() instanceof ServerLevel level) {
                                 OverheadConsumerLifecycle.clearNearbyPlayerHud(level, host.getBlockPos());
                             }
                         }) {
                     @Override
-                    public void arrived(EazyNpcConsumerActor actor) { feedback.arrived(actor.entity()); }
+                    public void arrived(EntityConsumerActor actor) { feedback.arrived(actor.entity()); }
                     @Override
-                    public void departing(EazyNpcConsumerActor actor) { feedback.departing(actor.entity()); }
+                    public void departing(EntityConsumerActor actor) { feedback.departing(actor.entity()); }
                 }, host::setChanged);
         delivery = new HeldItemDeliveryInteraction(this, memory, this::initialize, this::changedAndSync,
                 CustomerOrderPresentation.OVERHEAD, new DeliveryMessages(definition.deliveryMessagePrefix()),
-                (player, receipt) -> feedback.delivered(player,
-                        new DeliveryReceipt(receipt.inputBefore(), receipt.deliveredCount())));
+                (player, receipt) -> {
+                    var apiReceipt = new DeliveryReceipt(receipt.inputBefore(), receipt.deliveredCount());
+                    feedback.delivered(player, apiReceipt);
+                    MinecraftForge.EVENT_BUS.post(new ShopDeliveredEvent(host, definition.id(), player, apiReceipt));
+                });
         lifecycle = new ShopLifecycleController<>(definition.runtimeIntervalTicks(),
                 new ShopLifecycleController.Hooks<ServerLevel>() {
                     public void initialize() { ConfiguredShopRuntime.this.initialize(); }
@@ -121,8 +126,8 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
                 });
     }
 
-    private ConsumerPopulation<EazyNpcConsumerActor> population(ServerLevel level) {
-        return EazyNpcHumanoidConsumers.population(level, host.getBlockPos(), memory);
+    private ConsumerPopulation<EntityConsumerActor> population(ServerLevel level) {
+        return EasyNpcHumanoidConsumers.population(level, host.getBlockPos(), memory);
     }
 
     private void initialize() {

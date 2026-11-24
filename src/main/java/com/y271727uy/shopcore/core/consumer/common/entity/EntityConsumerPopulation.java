@@ -13,11 +13,14 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiFunction;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
 /** Per-call world access; the runtime never retains a level or a live entity across unloads. */
 public final class EntityConsumerPopulation<A extends EntityBackedConsumerActor> implements ConsumerPopulation<A> {
+    private static final double CLEANUP_RADIUS = 32.0D;
+
     private final ServerLevel level;
     private final BlockPos shopPos;
     private final EntityPersistentConsumerMemory memory;
@@ -73,12 +76,12 @@ public final class EntityConsumerPopulation<A extends EntityBackedConsumerActor>
 
     @Override
     public void discardForShop(List<UUID> knownIds) {
-        TransientConsumerCleanupService.discardForShop(level, shopPos, knownIds, memory, accepts, 32.0D);
+        TransientConsumerCleanupService.discardForShop(level, shopPos, knownIds, memory, accepts, CLEANUP_RADIUS);
     }
 
     @Override
-    public void discardForShop(List<UUID> knownIds, java.util.function.Consumer<A> beforeDiscard) {
-        TransientConsumerCleanupService.discardForShop(level, shopPos, knownIds, memory, accepts, 32.0D,
+    public void discardForShop(List<UUID> knownIds, Consumer<A> beforeDiscard) {
+        TransientConsumerCleanupService.discardForShop(level, shopPos, knownIds, memory, accepts, CLEANUP_RADIUS,
                 entity -> beforeDiscard.accept(wrap.apply(entity)));
     }
 

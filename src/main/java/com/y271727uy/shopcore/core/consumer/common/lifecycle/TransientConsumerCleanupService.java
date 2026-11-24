@@ -14,6 +14,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 public final class TransientConsumerCleanupService {
@@ -34,7 +35,7 @@ public final class TransientConsumerCleanupService {
 
     public static int discardForShop(ServerLevel level, BlockPos shopPos, List<UUID> knownConsumerIds,
             EntityPersistentConsumerMemory memory, Predicate<Entity> candidatePredicate, double searchRadius,
-            java.util.function.Consumer<Entity> beforeDiscard) {
+            Consumer<Entity> beforeDiscard) {
         Objects.requireNonNull(beforeDiscard, "beforeDiscard");
         Objects.requireNonNull(level, "level");
         Objects.requireNonNull(shopPos, "shopPos");

@@ -6,6 +6,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 /** World/entity access for one shop. Implementations resolve only living, loaded consumers. */
 public interface ConsumerPopulation<A extends ConsumerActor> {
@@ -23,7 +24,7 @@ public interface ConsumerPopulation<A extends ConsumerActor> {
     void discardForShop(List<UUID> knownIds);
 
     /** Clear configured presentation/state before removing consumers. */
-    default void discardForShop(List<UUID> knownIds, java.util.function.Consumer<A> beforeDiscard) {
+    default void discardForShop(List<UUID> knownIds, Consumer<A> beforeDiscard) {
         knownIds.forEach(id -> resolve(id).ifPresent(beforeDiscard));
         discardForShop(knownIds);
     }

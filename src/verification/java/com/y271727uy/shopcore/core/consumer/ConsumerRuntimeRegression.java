@@ -5,7 +5,9 @@ import com.y271727uy.shopcore.core.consumer.common.layout.*;
 import com.y271727uy.shopcore.core.consumer.common.movement.*;
 import com.y271727uy.shopcore.core.consumer.common.runtime.*;
 import com.y271727uy.shopcore.core.consumer.common.wait.*;
-import com.y271727uy.shopcore.core.consumer.common.wait.HorizontalQueue.*;
+import com.y271727uy.shopcore.core.consumer.common.movement.queue.CounterQueueLayout;
+import com.y271727uy.shopcore.core.consumer.legacy.*;
+import com.y271727uy.shopcore.core.consumer.legacy.HorizontalQueue.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -90,8 +92,11 @@ public final class ConsumerRuntimeRegression {
                 new ConsumerLayoutSlot(ConsumerLayoutRole.SERVICE, 0, BlockPos.ZERO),
                 List.of(new ConsumerLayoutSlot(ConsumerLayoutRole.QUEUE, 0, new BlockPos(2, 0, 0))),
                 new ConsumerLayoutSlot(ConsumerLayoutRole.EXIT, 0, new BlockPos(-5, 0, 0)), facing, 1.0, 0.85);
+        CounterQueueLayout counterLayout = new CounterQueueLayout(layout.transform(), layout.serviceSlot(),
+                layout.queueSlots(), layout.exitSlot(), layout.serviceFacing(), layout.moveSpeed(),
+                layout.arrivalDistance());
         Vec3 spawn = transform.toWorldPosition(new Vec3(8, 0, 0.5));
-        ConsumerMovement preset = ConsumerMovements.counterQueue(layout, spawn, List::isEmpty);
+        ConsumerMovement preset = ConsumerMovements.counterQueue(counterLayout, spawn, List::isEmpty);
         QueueConsumerBehavior original = new QueueConsumerBehavior();
         List<ConsumerActor> before = actors(transform);
         List<ConsumerActor> after = actors(transform);

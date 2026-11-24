@@ -7,9 +7,7 @@ import com.y271727uy.shopcore.api.component.order.DeliveryReceipt;
 import com.y271727uy.shopcore.api.preset.ShopPresets;
 import com.y271727uy.shopcore.api.shop.ShopBlockEntity;
 import com.y271727uy.shopcore.api.shop.ShopDefinition;
-import com.y271727uy.shopcore.integration.farmerstales.FarmersTalesFoodExpiryCompat;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -21,14 +19,14 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Reference consumer of the public API: configuration and gameplay feedback only. */
 public class TestShopBlockEntity extends ShopBlockEntity {
     private static final String DEPARTURE_PARTICLES_SHOWN_TAG = "TestDepartureParticlesShown";
+    static final ResourceLocation SHOP_ID = ResourceLocation.fromNamespaceAndPath(ShopcoreMod.MODID, "test_shop");
     private static final ShopDefinition DEFINITION = ShopPresets.horizontalQueue(
-            ResourceLocation.fromNamespaceAndPath(ShopcoreMod.MODID, "test_shop"),
+            SHOP_ID,
             MenuSource.fixed(new MenuListing("minecraft:apple", 4, 4),
                     new MenuListing("minecraft:wheat", 2, 4),
                     new MenuListing("minecraft:sweet_berries", 3, 4),
@@ -37,16 +35,6 @@ public class TestShopBlockEntity extends ShopBlockEntity {
 
     public TestShopBlockEntity(BlockPos pos, BlockState state) {
         super(TestShopRegistry.TEST_SHOP_BLOCK_ENTITY.get(), pos, state, DEFINITION);
-    }
-
-    public static void serverTick(Level level, BlockPos pos, BlockState state, TestShopBlockEntity entity) {
-        if (level instanceof ServerLevel serverLevel) entity.shopRuntime().tick(serverLevel);
-    }
-
-    @Override
-    protected Direction shopFacing() {
-        return getBlockState().hasProperty(TestShopBlock.FACING)
-                ? getBlockState().getValue(TestShopBlock.FACING) : Direction.NORTH;
     }
 
     public boolean toggleOpenRequested() {
@@ -90,10 +78,7 @@ public class TestShopBlockEntity extends ShopBlockEntity {
 
     @Override
     public void delivered(ServerPlayer player, DeliveryReceipt receipt) {
-        ItemStack delivered = receipt.inputBefore();
-        boolean spoiled = FarmersTalesFoodExpiryCompat.getFreshness(delivered, player.serverLevel().getGameTime())
-                == FarmersTalesFoodExpiryCompat.Freshness.ROTTEN;
-        TestShopDailySavedData.recordDelivery(player.serverLevel(), delivered, receipt.deliveredCount(), spoiled);
+        // Daily report statistics are collected by TestShopDailyEvents via ShopDeliveredEvent.
         playDeliverySound(player);
     }
 
@@ -141,9 +126,5 @@ public class TestShopBlockEntity extends ShopBlockEntity {
                 0.75F,
                 1.0F
         );
-    }
-
-    public void forceConsumersToLeaveAfterRemoval(ServerLevel level) {
-        shopRuntime().removed(level);
     }
 }

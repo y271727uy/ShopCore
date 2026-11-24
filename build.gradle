@@ -273,6 +273,9 @@ dependencies {
     // built jar under META-INF/jarjar/ and loaded by Forge as a game library at runtime.
     // Its only external dependency is fastutil, which Minecraft already provides.
     implementation(jarJar("com.y271727uy:computatio:0.1.0"))
+    // Dev runs only: non-mod jars on the plain classpath are invisible to mod classes under Forge's module
+    // layers, so put it on the legacy classpath too (production loads it from META-INF/jarjar instead).
+    additionalRuntimeClasspath("com.y271727uy:computatio:0.1.0")
 }
 
 jar {

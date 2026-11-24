@@ -8,7 +8,7 @@ import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -18,8 +18,10 @@ public final class CommandEvents {
     }
 
     @SubscribeEvent
-    public static void onServerStarting(ServerStartingEvent event) {
-        CommandDispatcher<CommandSourceStack> dispatcher = event.getServer().getCommands().getDispatcher();
+    public static void onRegisterCommands(RegisterCommandsEvent event) {
+        // RegisterCommandsEvent fires on every command tree rebuild (server start and /reload),
+        // so the command survives datapack reloads.
+        CommandDispatcher<CommandSourceStack> dispatcher = event.getDispatcher();
         
         dispatcher.register(Commands.literal("shopcore")
                 .then(Commands.literal("sellingbin")

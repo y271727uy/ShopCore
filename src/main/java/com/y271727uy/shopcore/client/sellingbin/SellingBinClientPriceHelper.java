@@ -1,16 +1,15 @@
 package com.y271727uy.shopcore.client.sellingbin;
 
-import com.y271727uy.shopcore.all.ModRecipes;
 import com.y271727uy.shopcore.integration.farmerstales.FarmersTalesQualityCompat;
 import com.y271727uy.shopcore.integration.sereneseasons.SereneSeasonsCompat;
 import com.y271727uy.shopcore.recipe.SellingBinRecipe;
+import com.y271727uy.shopcore.recipe.SellingBinRecipeLookup;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 
-import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
@@ -25,11 +24,7 @@ public final class SellingBinClientPriceHelper {
             return Optional.empty();
         }
 
-        return mc.getConnection().getRecipeManager().getRecipeFor(
-                ModRecipes.SELLING_BIN_RECIPE_TYPE.get(),
-                new SellingBinRecipe.RecipeInput(List.of(stack)),
-                mc.level
-        );
+        return SellingBinRecipeLookup.find(mc.getConnection().getRecipeManager(), mc.level, stack);
     }
 
     public static int getPriceBonus(SellingBinRecipe recipe) {

@@ -2,7 +2,6 @@ package com.y271727uy.shopcore.block.entity;
 
 import com.y271727uy.shopcore.all.ModBlockEntities;
 import com.y271727uy.shopcore.all.ModMenus;
-import com.y271727uy.shopcore.all.ModRecipes;
 import com.y271727uy.shopcore.block.SellingBinBlock;
 import com.y271727uy.shopcore.api.component.economic.ShopcoreCurrency;
 import com.y271727uy.shopcore.client.menu.SellingBinMenu;
@@ -12,6 +11,7 @@ import com.y271727uy.shopcore.core.economic.tax.Tax;
 import com.y271727uy.shopcore.event.SellingBinEvents;
 import com.y271727uy.shopcore.gameplay.sellingbin.SellingBinGroupManager;
 import com.y271727uy.shopcore.recipe.SellingBinRecipe;
+import com.y271727uy.shopcore.recipe.SellingBinRecipeLookup;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,11 +50,23 @@ import java.util.UUID;
 @ParametersAreNonnullByDefault
 public class SellingBinBlockEntity extends BlockEntity implements MenuProvider {
 
-    /** 10秒执行一次配方（可在这里调整） */
+    /**
+     * 默认结算间隔：12000 tick（10 分钟）执行一次配方，具体等级的间隔见 {@link #getIntervalTicks(BlockState)}。
+     * <p>
+     * Default settlement interval: 12000 ticks (10 minutes); per-tier intervals come from
+     * {@link #getIntervalTicks(BlockState)}.
+     */
     public static final int INTERVAL_TICKS = 10 * 60 * 20;
     private static final float LID_ANIMATION_STEP = 0.1F;
 
-    /** 倒计时：距离下次执行还剩多少 tick */
+    /**
+     * 倒计时：距离下次执行还剩多少 tick。
+     * <p>
+     * Countdown: ticks remaining until the next settlement run.
+     * <p>
+     * 已知问题 / Known issue：倒计时期间每 tick 都会调用 {@link #setChanged()}，详见 {@link #tick}。
+     * {@link #setChanged()} is called on every countdown tick; see {@link #tick}.
+     */
     private int ticksUntilRun = INTERVAL_TICKS;
     private boolean lidTargetOpen = false;
     private float lastLidOpenProgress = 0.0F;
@@ -374,6 +386,62 @@ public class SellingBinBlockEntity extends BlockEntity implements MenuProvider {
         setChanged();
     }
 
+    /**
+     * 每 tick 调用：推进开盖动画（双端），并在服务端推进结算倒计时，到点后执行一次 {@link #runAllRecipes(Level)}。
+     * <p>
+     * Called every tick: advances the lid animation (both sides) and, on the server, the settlement
+     * countdown; runs {@link #runAllRecipes(Level)} once when it reaches zero.
+     *
+     * <h2>已知问题：倒计时期间每 tick 调用 setChanged()</h2>
+     * 为了让 {@link #ticksUntilRun} 能随存档保存，倒计时未到时每 tick 都会调用 {@link #setChanged()}。
+     * 原版的 {@code setChanged()} 除了把区块标记为未保存，还会调用
+     * {@code Level#updateNeighbourForOutputSignal} 通知周围方块（供比较器使用），
+     * 而出货箱并没有比较器输出。结果是：每个出货箱每 tick 都有一次无用的邻居更新，
+     * 所在区块也始终处于未保存状态，每次自动保存都会重写。开销与出货箱数量成正比，即使箱子是空的。
+     *
+     * <h2>Known issue: setChanged() on every countdown tick</h2>
+     * To persist {@link #ticksUntilRun}, {@link #setChanged()} is called on every tick while the
+     * countdown is running. Vanilla {@code setChanged()} not only marks the chunk unsaved but also calls
+     * {@code Level#updateNeighbourForOutputSignal} (for comparators), even though the selling bin has
+     * no comparator output. Each bin therefore triggers a useless neighbour update every tick and keeps
+     * its chunk permanently dirty, so every autosave rewrites it. The cost scales with the number of
+     * bins, even when they are empty.
+     *
+     * <h2>修复时必须保持的行为（出货箱的正确性优先于性能）</h2>
+     * <ul>
+     *     <li>每个周期只结算一次。不允许因为区块重载、补算或时间跳跃而重复结算（会导致刷钱或重复扣物品）。</li>
+     *     <li>当前语义：倒计时只在区块加载时推进，区块卸载即暂停。若改为基于游戏时间
+     *         （如 {@code nextRunGameTime}），卸载期间时间也会流逝，这是行为变更，需要明确决定；
+     *         即使改，重新加载后最多也只能结算一次，不能补算多轮。</li>
+     *     <li>倒计时进度要能随存档保存；旧存档中的 {@code TicksUntilRun} 字段必须能被正确读取或换算。</li>
+     *     <li>{@link #dataAccess} 第 0 项供 GUI 显示剩余 tick，修改后必须仍然返回剩余 tick 数。</li>
+     *     <li>结算间隔取自 {@link #getIntervalTicks(BlockState)}，不同等级的出货箱间隔可能不同。</li>
+     *     <li>结算后仍需 {@link #setChanged()}：库存和市场数据确实发生了变化。</li>
+     *     <li>{@link #runAllRecipesBroadcast(Level)}（{@code /shopcore sellingbin sell}）目前不会重置倒计时，
+     *         修改时保持一致或明确调整。</li>
+     *     <li>开盖动画在双端运行，不能受倒计时改动影响。</li>
+     * </ul>
+     *
+     * <h2>Behaviour that any fix must preserve (correctness over performance)</h2>
+     * <ul>
+     *     <li>Settle exactly once per interval. Chunk reloads, catch-up logic or time jumps must never
+     *         cause repeated settlement (that would duplicate money or consume items twice).</li>
+     *     <li>Current semantics: the countdown only advances while the chunk is loaded and pauses when it
+     *         unloads. Switching to game time (e.g. {@code nextRunGameTime}) lets time pass while unloaded;
+     *         that is a behaviour change and must be decided explicitly. Even then, at most one settlement
+     *         may run after reload; no multi-round catch-up.</li>
+     *     <li>Countdown progress must persist with the save, and the legacy {@code TicksUntilRun} tag in
+     *         old saves must still load or be converted correctly.</li>
+     *     <li>Index 0 of {@link #dataAccess} feeds the GUI's remaining-ticks display and must keep
+     *         returning the remaining ticks.</li>
+     *     <li>The interval comes from {@link #getIntervalTicks(BlockState)} and may differ per bin tier.</li>
+     *     <li>{@link #setChanged()} is still required after a settlement, since inventory and market data
+     *         really changed.</li>
+     *     <li>{@link #runAllRecipesBroadcast(Level)} ({@code /shopcore sellingbin sell}) currently does not
+     *         reset the countdown; keep that consistent or change it deliberately.</li>
+     *     <li>The lid animation runs on both sides and must not be affected by countdown changes.</li>
+     * </ul>
+     */
     @SuppressWarnings("unused")
     public void tick(Level level, BlockPos pos, BlockState state) {
 
@@ -439,8 +507,7 @@ public class SellingBinBlockEntity extends BlockEntity implements MenuProvider {
             var stack = itemHandler.getStackInSlot(slot);
             if (stack.isEmpty()) continue;
 
-            var wrapper = new SellingBinRecipe.RecipeInput(List.of(stack));
-            var recipeOpt = level.getRecipeManager().getRecipeFor(ModRecipes.SELLING_BIN_RECIPE_TYPE.get(), wrapper, level);
+            var recipeOpt = SellingBinRecipeLookup.find(level, stack);
             if (recipeOpt.isEmpty()) continue;
 
             SellingBinRecipe recipe = recipeOpt.get();

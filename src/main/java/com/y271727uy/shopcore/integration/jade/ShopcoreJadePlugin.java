@@ -1,7 +1,7 @@
 package com.y271727uy.shopcore.integration.jade;
 
 import com.y271727uy.shopcore.block.SellingBinBlock;
-import com.y271727uy.shopcore.text.TestShopBlock;
+import net.minecraft.world.level.block.Block;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.IWailaPlugin;
@@ -16,7 +16,8 @@ public class ShopcoreJadePlugin implements IWailaPlugin {
         // SellingBin provider
         registration.registerBlockComponent(SellingBinTooltipProvider.INSTANCE, SellingBinBlock.class);
 
-        // Shop reputation provider - register for specific shop block types
-        registration.registerBlockComponent(ShopReputationTooltipProvider.INSTANCE, TestShopBlock.class);
+        // Shop reputation: registered for every block; the provider itself filters with ShopcoreShops.isShop,
+        // so any block whose entity is a ShopRuntimeHost gets it without per-shop registration.
+        registration.registerBlockComponent(ShopReputationTooltipProvider.INSTANCE, Block.class);
     }
 }

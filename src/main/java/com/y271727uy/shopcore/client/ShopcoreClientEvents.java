@@ -13,12 +13,14 @@ import com.y271727uy.shopcore.client.render.model.SellingBinModel;
 import com.y271727uy.shopcore.client.screen.SellingBinScreen;
 import com.y271727uy.shopcore.integration.jei.tooltip.SellingBinClientTooltipComponent;
 import com.y271727uy.shopcore.integration.jei.tooltip.SellingBinTooltipComponent;
+import com.y271727uy.shopcore.recipe.SellingBinRecipeLookup;
 import net.minecraftforge.client.event.EntityRenderersEvent;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.event.RecipesUpdatedEvent;
 import net.minecraftforge.client.event.RenderTooltipEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -86,7 +88,14 @@ public final class ShopcoreClientEvents {
         }
 
         @SubscribeEvent
+        public static void onRecipesUpdated(RecipesUpdatedEvent event) {
+            // The client RecipeManager instance is reused across resyncs, so the per-manager index must be dropped.
+            SellingBinRecipeLookup.invalidate();
+        }
+
+        @SubscribeEvent
         public static void onClientLoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
+            SellingBinRecipeLookup.invalidate();
             SellingBinClientPriceCache.clear();
             OrderPromptClientState.clear();
         }

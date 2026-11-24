@@ -1,10 +1,10 @@
 package com.y271727uy.shopcore.integration.farmerstales;
 
 import com.y271727uy.shopcore.ShopcoreMod;
+import com.y271727uy.shopcore.integration.ModIntegration;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -16,7 +16,7 @@ import java.util.Set;
 /** Preserves old ShopCore tree blocks when a world is opened with Farmer's Tales installed. */
 @Mod.EventBusSubscriber(modid = ShopcoreMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public final class FarmersTalesRegistryMigration {
-    private static final String TARGET_MOD_ID = "farmerstales";
+    private static final String TARGET_MOD_ID = ModIntegration.FARMERS_TALES.modId();
     private static final Set<String> MIGRATED_PATHS = Set.of("tree_compost", "tree_stump");
 
     private FarmersTalesRegistryMigration() {
@@ -24,7 +24,7 @@ public final class FarmersTalesRegistryMigration {
 
     @SubscribeEvent
     public static void onMissingMappings(MissingMappingsEvent event) {
-        if (!ModList.get().isLoaded(TARGET_MOD_ID)) {
+        if (!ModIntegration.FARMERS_TALES.isLoaded()) {
             return;
         }
 

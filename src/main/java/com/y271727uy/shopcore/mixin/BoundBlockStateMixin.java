@@ -31,11 +31,13 @@ abstract class BoundBlockStateMixin {
         return BlockBindingHooks.hasBinding(state) ? BlockBindingHooks.ticker(state, level, type) : original;
     }
 
-    @Inject(method = "onRemove", at = @At("HEAD"))
+    // TAIL, not HEAD: the block's own onRemove (and other mods' injections into it) must still see the
+    // bound BlockEntity. Vanilla BlockBehaviour.onRemove already removes it because hasBlockEntity() is
+    // true for bound states; this only covers overrides that skip super. A second removal is a no-op.
+    @Inject(method = "onRemove", at = @At("TAIL"))
     private void shopcore$removeBoundEntity(Level level, BlockPos pos, BlockState replacement,
                                            boolean moving, CallbackInfo ci) {
         BlockState state = (BlockState) (Object) this;
-        // Covers ordinary blocks whose onRemove overrides do not call BlockBehaviour.onRemove.
         if (BlockBindingHooks.hasBinding(state) && state.getBlock() != replacement.getBlock()) {
             level.removeBlockEntity(pos);
         }

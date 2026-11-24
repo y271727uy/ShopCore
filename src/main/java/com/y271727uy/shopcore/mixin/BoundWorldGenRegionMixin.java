@@ -1,5 +1,7 @@
 package com.y271727uy.shopcore.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.y271727uy.shopcore.core.capability.BlockBindingHooks;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -12,7 +14,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** World generation also casts ordinary blocks to EntityBlock when promoting DUMMY NBT. */
@@ -21,12 +22,12 @@ abstract class BoundWorldGenRegionMixin {
     @Shadow
     protected abstract void markPosForPostprocessing(BlockPos pos);
 
-    @Redirect(method = "setBlock", at = @At(value = "INVOKE",
+    @WrapOperation(method = "setBlock", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/level/chunk/ChunkAccess;removeBlockEntity(Lnet/minecraft/core/BlockPos;)V"))
-    private void shopcore$invalidateRemovedHost(ChunkAccess chunk, BlockPos pos) {
+    private void shopcore$invalidateRemovedHost(ChunkAccess chunk, BlockPos pos, Operation<Void> original) {
         BlockEntity entity = chunk.getBlockEntity(pos);
         if (entity != null && BlockBindingHooks.hasBinding(entity.getBlockState())) entity.setRemoved();
-        chunk.removeBlockEntity(pos);
+        original.call(chunk, pos);
     }
 
     @Inject(method = "getBlockEntity", at = @At("HEAD"), cancellable = true)

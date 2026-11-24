@@ -17,8 +17,10 @@ public abstract class ShopBlockEntity extends BlockEntity implements ShopRuntime
         runtime = ShopcoreShops.createRuntime(this, definition, this::shopFacing, this);
     }
 
+    /** Reads {@link ShopBlock#FACING} (any horizontal FACING) from the block state, defaulting to NORTH. */
     protected Direction shopFacing() {
-        return Direction.NORTH;
+        BlockState state = getBlockState();
+        return state.hasProperty(ShopBlock.FACING) ? state.getValue(ShopBlock.FACING) : Direction.NORTH;
     }
 
     @Override

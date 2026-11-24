@@ -41,6 +41,20 @@ public class SellingBinRecipe implements Recipe<SellingBinRecipe.RecipeInput> {
 
     public final ResourceLocation id;
     public final Ingredient input;
+    /**
+     * Snapshot of {@code input.getItems()} taken at construction and never refreshed.
+     * <p>
+     * Known limitation (left as-is on purpose): on the server, datapack recipes are parsed before the reload's
+     * new tags are bound to the item registry. For a tag-based input ({@code "tag": ...}) this snapshot may
+     * therefore be empty (first world load) or hold the previous tag contents (after {@code /reload}).
+     * Item-based inputs ({@code "item": ...}) and client-side recipes (synced as concrete items) are unaffected.
+     * <p>
+     * Symptom if it ever bites: {@link #getPriceKeys()} falls back to the recipe id while sales use the item id
+     * ({@link #getPriceKey}), so seasonal bonus / s-regression / daily group adjustments
+     * ({@code SellingBinGroup#addRecipe}) silently skip that recipe's items. Fix: make {@link #getInputChoices()}
+     * return the live {@code input.getItems()} instead of this field. {@code SellingBinRecipeLookup} already
+     * reads the live list and does not depend on this snapshot.
+     */
     private final ItemStack[] inputChoices;
     private final int inputCount;
     /**
