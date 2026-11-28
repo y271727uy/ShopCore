@@ -20,6 +20,22 @@ public interface ShopRuntime {
     void removed(ServerLevel level);
     ShopStatus status();
     Optional<ShopSnapshot> snapshot();
+
+    /**
+     * The shop's reputation, never negative. Every completed order adds the reputation values of its delivered
+     * goods (their {@code PriceQuote#reputationValue()} times the count) plus any quality or freshness bonus.
+     */
+    default double reputation() {
+        return snapshot().map(ShopSnapshot::reputation).orElse(0.0D);
+    }
+
+    /**
+     * Adds {@code amount} to the reputation (negative to take some away; it stops at zero) and posts
+     * {@code ShopReputationChangedEvent}. Server thread only.
+     */
+    default void addReputation(double amount) {
+        throw new UnsupportedOperationException("This shop runtime does not track reputation");
+    }
     /** Orders currently retained in the book, including inactive orders; not a permanent history. */
     List<OrderSnapshot> orders();
     default List<OrderSnapshot> activeOrders() { return orders().stream().filter(OrderSnapshot::active).toList(); }

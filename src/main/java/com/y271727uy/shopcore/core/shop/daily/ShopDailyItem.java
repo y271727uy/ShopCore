@@ -43,7 +43,7 @@ public final class ShopDailyItem extends Item {
         }
     }
 
-    /** Every daily item created so far; the client gives the ones without a model of their own the shared one. */
+    /** Every daily item created so far; the client binds them all to ShopCore's newspaper model. */
     public static List<ShopDailyItem> all() {
         synchronized (ALL) {
             return List.copyOf(ALL);

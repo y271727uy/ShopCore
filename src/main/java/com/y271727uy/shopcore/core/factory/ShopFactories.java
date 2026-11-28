@@ -2,6 +2,7 @@ package com.y271727uy.shopcore.core.factory;
 
 import com.y271727uy.shopcore.api.consumer.queue.ConsumerQueue;
 import com.y271727uy.shopcore.core.consumer.common.movement.ConsumerMovement;
+import com.y271727uy.shopcore.core.factory.counter.CounterQueueShopFactory;
 import com.y271727uy.shopcore.core.factory.linear.LinearQueueShopFactory;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -11,7 +12,8 @@ import java.util.Objects;
 
 /** The built-in shop factories, one per pathing mode. Add a mode by adding its factory here. */
 public final class ShopFactories {
-    private static final List<ShopFactory<?>> FACTORIES = List.of(LinearQueueShopFactory.INSTANCE);
+    private static final List<ShopFactory<?>> FACTORIES = List.of(LinearQueueShopFactory.INSTANCE,
+            CounterQueueShopFactory.INSTANCE);
 
     private ShopFactories() {
     }

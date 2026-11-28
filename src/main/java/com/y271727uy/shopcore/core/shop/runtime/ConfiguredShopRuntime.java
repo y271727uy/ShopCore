@@ -11,6 +11,11 @@ import com.y271727uy.shopcore.api.shop.runtime.ShopRuntime;
 import com.y271727uy.shopcore.api.shop.runtime.ShopSnapshot;
 import com.y271727uy.shopcore.api.shop.runtime.ShopStatus;
 import com.y271727uy.shopcore.api.shop.runtime.event.ShopDeliveredEvent;
+import com.y271727uy.shopcore.api.shop.runtime.event.ShopReputationChangedEvent;
+import com.y271727uy.shopcore.api.shop.opening.OpeningRule;
+import com.y271727uy.shopcore.core.shop.opening.ShopOpeningRule;
+import com.y271727uy.shopcore.core.shop.opening.rule.MinMatchingListingCountRule;
+import com.y271727uy.shopcore.core.shop.opening.rule.MinNonSauceListingCountRule;
 import com.y271727uy.shopcore.api.shop.runtime.event.ShopClosedEvent;
 import com.y271727uy.shopcore.api.shop.runtime.event.ShopConsumerArrivedEvent;
 import com.y271727uy.shopcore.api.shop.runtime.event.ShopConsumerDepartingEvent;
@@ -103,6 +108,8 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
     private ShopRuntimeTickResult lastTickResult;
     /** Open state last reported by shop events; null until the first tick after construction or load. */
     private Boolean observedOpen;
+    /** Reputation last reported by {@link ShopReputationChangedEvent}; null until the first tick after load. */
+    private Double observedReputation;
 
     public ConfiguredShopRuntime(BlockEntity host, ShopDefinition definition, Supplier<Direction> facing,
                                  ShopFeedback feedback) {
@@ -110,8 +117,7 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
         this.definition = Objects.requireNonNull(definition, "definition");
         this.facing = Objects.requireNonNull(facing, "facing");
         Objects.requireNonNull(feedback, "feedback");
-        openingRules = ShopOpeningRuleSet.of(definition.id(),
-                List.of(new MinListingCountRule(definition.minimumListings())));
+        openingRules = ShopOpeningRuleSet.of(definition.id(), openingRules(definition));
         consumers = new ShopConsumerRuntime<>(memory, new ManualMobConsumerNavigator(),
                 new OverheadConsumerLifecycle<EntityConsumerActor>(definition.consumers().orderWaitTicks(),
                         definition.consumers().waitingText(), this::shopcore$orderBook, () -> {
@@ -228,7 +234,7 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
         lastTickResult = bridge.tick(this, new ShopBlockRuntimeBridge.ShopBlockRuntimeTickInput(
                 demandPools, openingRules, Optional.of(CustomerProfiles.COMMON), Optional.empty(),
                 FixedIntervalOrderGenerationSchedule.every(definition.orders().generationIntervalTicks()),
-                Map.of(), true, 0.0D, level.getDayTime(), level.getGameTime(),
+                Map.of(), true, shop.reputation(), level.getDayTime(), level.getGameTime(),
                 definition.orders().lifetimeTicks(), level.random));
         if (wasOpen && !shop.isOpen() && openRequested) {
             // Closed by the opening hours while the player still wants business: same cleanup as a manual close.
@@ -263,6 +269,7 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
         if (observedOpen == null) {
             initialize();
             observedOpen = shop.isOpen();
+            observedReputation = shop.reputation();
         }
         lifecycle.tick(level, level.getGameTime());
         boolean open = shop != null && shop.isOpen();
@@ -435,7 +442,58 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
                     .map(OrderStateChange::orderId).collect(Collectors.toSet());
             if (!ended.isEmpty()) consumers.ordersEnded(population(level), ended);
             postOrderEvents(changes);
+            postReputationChange();
         }
+    }
+
+    private void postReputationChange() {
+        if (shop == null || observedReputation == null) {
+            return;
+        }
+        double now = shop.reputation();
+        if (Double.compare(now, observedReputation) != 0) {
+            double before = observedReputation;
+            observedReputation = now;
+            MinecraftForge.EVENT_BUS.post(new ShopReputationChangedEvent(host, definition.id(), before, now));
+        }
+    }
+
+    @Override
+    public double reputation() {
+        initialize();
+        return shop.reputation();
+    }
+
+    @Override
+    public void addReputation(double amount) {
+        if (!Double.isFinite(amount)) {
+            throw new IllegalArgumentException("amount must be finite");
+        }
+        initialize();
+        if (amount == 0.0D) {
+            return;
+        }
+        shop = shop.addReputation(amount);
+        changedAndSync();
+        postReputationChange();
+    }
+
+    /** The definition's minimum listings plus its further opening rules, as engine rules. */
+    private static List<ShopOpeningRule> openingRules(ShopDefinition definition) {
+        List<ShopOpeningRule> rules = new ArrayList<>();
+        rules.add(new MinListingCountRule(definition.minimumListings()));
+        for (OpeningRule rule : definition.openingRules()) {
+            if (rule instanceof OpeningRule.MinListings min) {
+                rules.add(new MinListingCountRule(min.count()));
+            } else if (rule instanceof OpeningRule.MinMatchingListings matching) {
+                rules.add(new MinMatchingListingCountRule(matching.count(), matching.item()));
+            } else if (rule instanceof OpeningRule.MinNonSauceListings nonSauce) {
+                rules.add(new MinNonSauceListingCountRule(nonSauce.count()));
+            } else {
+                throw new IllegalArgumentException("Unsupported opening rule " + rule);
+            }
+        }
+        return rules;
     }
 
     /** New orders (no previous status) and orders leaving PENDING/PARTIAL; partial deliveries are not reported. */

@@ -8,10 +8,10 @@
 
 | 入口 | 当前提供的能力 |
 | --- | --- |
-| `api.factory.ShopPresets` | `linearQueue(...)`：配好默认行为的排队店铺 |
+| `api.factory.ShopPresets` | `linearQueue(...)`：配好默认行为的直线排队店铺；`counterQueue(...)`：同样配置的柜台排队店铺 |
 | `api.menu` | `MenuSource` 菜单来源接口、`MenuListing` 手动定价单品、`AcceptedItems` + `MenuSource.playerConfigured(...)` 玩家录入菜单 |
 | `api.menu.ShopcoreMenus` | 标签菜单注册、候选商品查询与匹配 |
-| `api.consumer` | `QueueConsumers` 顾客组配置、`ConsumerSource`/`ConsumerSources` 顾客来源、`ConsumerQueue`/`LinearQueue` 排队方式、交互和归属接口 |
+| `api.consumer` | `QueueConsumers` 顾客组配置、`ConsumerSource`/`ConsumerSources` 顾客来源、`ConsumerQueue` 排队方式（`LinearQueue` 直线队列、`CounterQueue` 柜台队列：一个服务位加若干固定排队位，`CounterQueue.straight(n)` 在服务位后面排成一列）、交互和归属接口 |
 | `api.order` | 订单周期与有效期、成功交付通知 |
 | `api.order.delivery` | `FoodFreshness`：交付食物的新鲜度（新鲜/变质/腐败）与对应的交付加成 |
 | `api.economic` | 价格查询、结账计算、货币操作及其公开数据类型 |
@@ -20,9 +20,24 @@
 | `api.shop` | 店铺定义 `ShopDefinition`、方块宿主与注册（`ShopBlockEntity`、`ShopRegistrar` 等） |
 | `api.shop.runtime` | 运行接口 `ShopRuntime`/`ShopRuntimeHost`、`ShopcoreShops`、状态快照、反馈回调与结算账户操作 |
 | `api.shop.runtime.event` | 店铺事件（见下文“店铺事件”） |
-| `api.shop.opening` | 营业时间 `OpeningHours` |
+| `api.shop.opening` | 营业时间 `OpeningHours`；开店规则 `OpeningRule`（见下文“开店规则与声望”） |
 | `api.shop.daily` | 营业统计：`ShopDailies.today(level, shopId)` 返回 `ShopDailyStats`（今日各商品交付量、是否交付过腐败食物） |
 | `api.shop.ShopRegistrar` | 由 `ShopDefinition` 一次注册店铺方块、方块物品、方块实体类型和日报物品（`<名字>_daily`），不必自己写方块或物品类；注册的店铺可通过 `ShopRegistrar.allShops()` 取到，ShopCore 自己的店铺会自动进入创造模式标签页 |
+
+脚本作者请看 [KubeJS 集成](kubejs.md)：同样的零件、店铺注册和事件都已开放给 KubeJS。
+
+### 开店规则与声望
+
+开店规则：`ShopDefinition.minimumListings`（`withMinimumListings(n)`）是基本规则；`withOpeningRule(rule)` / `withOpeningRules(...)` 再追加条件，全部满足才能开店，不满足时请求营业的店铺保持关闭，或在下次运行检查时关店（`ShopClosedEvent` 原因为 `AUTOMATIC`）：
+
+| 规则 | 含义 |
+| --- | --- |
+| `OpeningRule.minListings(n)` | 至少 n 个启用的菜单项 |
+| `OpeningRule.minListingsMatching(n, item -> ...)` | 至少 n 个菜单项能提供满足条件的物品 |
+| `OpeningRule.minListingsWithout(n, tagId)` | 至少 n 个菜单项能提供不在该物品标签里的物品 |
+| `OpeningRule.minNonSauceListings(n)` | 至少 n 个菜单项不只是酱料（`#shopcore:sauce` 以外），防止只卖调料也能开店 |
+
+声望：每完成一单，店铺声望增加所交付商品的声望值之和（每件商品的 `PriceQuote.reputationValue()` × 交付数量，总和小于 0 时按 0 计），再加上品质与新鲜度加成；声望不会低于 0。读写入口：`ShopRuntime.reputation()` / `addReputation(amount)`、`ShopcoreShops.reputation(be)` / `addReputation(be, amount)`、`ShopSnapshot.reputation()`；变化时发出 `ShopReputationChangedEvent`。声望也会交给订单生成；功能解锁要求同时满足店铺/市场等级，目前所有店铺都是默认等级，所以暂时不会因声望解锁新订单类型。
 
 ### 店铺事件
 
@@ -36,6 +51,7 @@
 | `ShopOrderEndedEvent` | 进行中的订单结束，`status()` 为 `COMPLETED`、`EXPIRED` 或 `CANCELLED`；部分交付不触发（用 `ShopDeliveredEvent`） |
 | `ShopConsumerArrivedEvent` / `ShopConsumerDepartingEvent` | 顾客到店排队 / 开始离开，与 `ShopFeedback.arrived` / `departing` 同时触发 |
 | `ShopDeliveredEvent` | 玩家成功交付（已有） |
+| `ShopReputationChangedEvent` | 声望变化，带 `before()`、`after()`、`change()` |
 
 开店和关店发生在店铺的运行检查上，所以点击开店后，事件会在下一次运行检查时触发，不是立即触发。
 
@@ -51,7 +67,7 @@
 
 ### 日报与营业统计
 
-每家店铺的交付都会按定义 ID 自动记录（同一定义的所有实体店合计）。用 `ShopRegistrar` 注册的店铺会同时得到一份日报物品，使用固定模板：标题为“<店铺名>日报”，内容是今日最畅销商品（达到 8 件判为出货过多）、是否交付过腐败食物和一条闲讯。店铺名来自 `ShopDefinition.displayName()`，即翻译键 `shop.<命名空间>.<路径>`（如 `shop.shopcore.monster_canteen` →“怪物食堂”），新店只需补这一条翻译，不需要为日报写物品模型或代码；如果提供了 `models/item/<名字>_daily.json`，会优先使用自己的模型。
+每家店铺的交付都会按定义 ID 自动记录（同一定义的所有实体店合计）。用 `ShopRegistrar` 注册的店铺会同时得到一份日报物品，使用固定模板：标题为“<店铺名>日报”，内容是今日最畅销商品（达到 8 件判为出货过多）、是否交付过腐败食物和一条闲讯。店铺名来自 `ShopDefinition.displayName()`，即翻译键 `shop.<命名空间>.<路径>`（如 `shop.shopcore.monster_canteen` →“怪物食堂”），新店只需补这一条翻译，不需要为日报写物品模型或代码；所有日报物品一律显示 ShopCore 自带的报纸模型。
 
 预制入口返回普通 `ShopDefinition`，使用的就是同一组公开零件。自行组装也创建这个定义，再交给相同的运行入口。定义描述配置，每个宿主各自持有运行状态；共享定义不会共享订单、营业请求、账户或顾客名单。自定义 `MenuSource` 如果有可变状态，应自行保证它能被多个宿主调用。
 

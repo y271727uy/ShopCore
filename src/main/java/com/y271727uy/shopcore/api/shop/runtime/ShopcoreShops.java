@@ -71,6 +71,24 @@ public final class ShopcoreShops {
         return blockEntity instanceof ShopRuntimeHost host ? host.shopRuntime().snapshot() : Optional.empty();
     }
 
+    /** The shop's reputation; empty when {@code blockEntity} is not a shop. */
+    public static Optional<Double> reputation(BlockEntity blockEntity) {
+        return blockEntity instanceof ShopRuntimeHost host ? Optional.of(host.shopRuntime().reputation()) : Optional.empty();
+    }
+
+    /**
+     * Adds {@code amount} to the shop's reputation (negative to take some away; it stops at zero).
+     *
+     * @return whether {@code blockEntity} is a shop
+     */
+    public static boolean addReputation(BlockEntity blockEntity, double amount) {
+        if (!(blockEntity instanceof ShopRuntimeHost host)) {
+            return false;
+        }
+        host.shopRuntime().addReputation(amount);
+        return true;
+    }
+
     public static ShopAccountBindingResult bindSettlementAccount(BlockEntity blockEntity, UUID accountUuid,
                                                                   boolean taxExempt) {
         Objects.requireNonNull(accountUuid, "accountUuid");

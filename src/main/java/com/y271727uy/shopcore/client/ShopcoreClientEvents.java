@@ -17,7 +17,6 @@ import com.y271727uy.shopcore.integration.jei.tooltip.SellingBinTooltipComponent
 import com.y271727uy.shopcore.core.shop.daily.ShopDailyItem;
 import com.y271727uy.shopcore.recipe.SellingBinRecipeLookup;
 import net.minecraft.client.resources.model.BakedModel;
-import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.resources.model.ModelResourceLocation;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.event.EntityRenderersEvent;
@@ -77,24 +76,23 @@ public final class ShopcoreClientEvents {
             event.register(SHOP_DAILY_MODEL);
         }
 
-        /** Daily report items whose shop shipped no item model get the shared newspaper model. */
+        /** Every daily report item (registrar, KubeJS or hand-made) shows ShopCore's newspaper. */
         @SubscribeEvent
         public static void useSharedDailyModel(ModelEvent.ModifyBakingResult event) {
             Map<ResourceLocation, BakedModel> models = event.getModels();
             BakedModel shared = models.get(SHOP_DAILY_MODEL);
             if (shared == null) {
+                // The test shop's daily uses the same newspaper model and is always baked.
+                shared = models.get(new ModelResourceLocation(
+                        ResourceLocation.fromNamespaceAndPath(ShopcoreMod.MODID, "test_shop_daily"), "inventory"));
+            }
+            if (shared == null) {
                 return;
             }
-            BakedModel missing = models.get(ModelBakery.MISSING_MODEL_LOCATION);
             for (ShopDailyItem item : ShopDailyItem.all()) {
                 ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
-                if (id == null) {
-                    continue;
-                }
-                ModelResourceLocation location = new ModelResourceLocation(id, "inventory");
-                BakedModel current = models.get(location);
-                if (current == null || current == missing) {
-                    models.put(location, shared);
+                if (id != null) {
+                    models.put(new ModelResourceLocation(id, "inventory"), shared);
                 }
             }
         }

@@ -3,6 +3,8 @@ package com.y271727uy.shopcore.core.order.interaction;
 import com.y271727uy.shopcore.core.consumer.common.ConsumerActor;
 import com.y271727uy.shopcore.core.consumer.common.ConsumerMemory;
 import com.y271727uy.shopcore.core.consumer.common.wait.QueueConsumerPhase;
+import com.y271727uy.shopcore.api.economic.price.PriceQuote;
+import com.y271727uy.shopcore.api.economic.price.ShopcorePrices;
 import com.y271727uy.shopcore.core.order.OrderLine;
 import com.y271727uy.shopcore.core.order.ShopOrder;
 import com.y271727uy.shopcore.core.order.book.ShopOrderBook;
@@ -179,7 +181,7 @@ public final class OrderInteractionService {
                 shop.settlementAccountUuid()
                         .map(account -> OrderSettlementBinding.accountDeposit(account, shop.settlementTaxExempt()))
                         .orElseGet(OrderSettlementBinding::currencyItems),
-                0.0D
+                goodsReputation(completedOrder)
         ));
 
         // Update session stats and add reputation to shop
@@ -190,6 +192,20 @@ public final class OrderInteractionService {
 
         giveCurrencyReward(player, settlement);
         return settlement;
+    }
+
+    /** The reputation values of the delivered goods: each line's item reputation value times its delivered count. */
+    private static double goodsReputation(ShopOrder order) {
+        double total = 0.0D;
+        for (OrderLine line : order.lines()) {
+            if (line.deliveredCount() <= 0) {
+                continue;
+            }
+            int perItem = ShopcorePrices.findPrice(line.requestedItem()).map(PriceQuote::reputationValue).orElse(0);
+            total += (double) perItem * line.deliveredCount();
+        }
+        // Settlement takes a non-negative base; negative item values can only cancel out positive ones.
+        return Math.max(0.0D, total);
     }
 
     private static void learnSuccessfulOrderDemand(ShopOrder completedOrder, ShopInstance shop, long nowTick) {

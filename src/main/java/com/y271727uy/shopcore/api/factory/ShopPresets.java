@@ -3,6 +3,8 @@ package com.y271727uy.shopcore.api.factory;
 import com.y271727uy.shopcore.api.menu.AcceptedItems;
 import com.y271727uy.shopcore.api.menu.MenuSource;
 import com.y271727uy.shopcore.api.shop.ShopDefinition;
+import com.y271727uy.shopcore.api.consumer.queue.CounterQueue;
+import com.y271727uy.shopcore.core.factory.counter.CounterQueueShopFactory;
 import com.y271727uy.shopcore.core.factory.linear.LinearQueueShopFactory;
 import net.minecraft.resources.ResourceLocation;
 
@@ -28,5 +30,19 @@ public final class ShopPresets {
     /** The same linear-queue shop with a menu of your own instead of the default base. */
     public static ShopDefinition linearQueue(ResourceLocation id, MenuSource menu) {
         return LinearQueueShopFactory.INSTANCE.create(id, menu);
+    }
+
+    /**
+     * A complete counter-queue shop ({@link CounterQueue#standard()}): consumers stand on fixed spots and are
+     * served one at a time at the counter. Otherwise wired like {@link #linearQueue(ResourceLocation, AcceptedItems)};
+     * change the spots with {@code withQueue(CounterQueue.straight(n))} or your own {@link CounterQueue}.
+     */
+    public static ShopDefinition counterQueue(ResourceLocation id, AcceptedItems accepted) {
+        return CounterQueueShopFactory.INSTANCE.create(id, accepted);
+    }
+
+    /** The same counter-queue shop with a menu of your own instead of the default base. */
+    public static ShopDefinition counterQueue(ResourceLocation id, MenuSource menu) {
+        return CounterQueueShopFactory.INSTANCE.create(id, menu);
     }
 }
