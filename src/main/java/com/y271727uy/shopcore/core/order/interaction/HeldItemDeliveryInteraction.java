@@ -36,7 +36,7 @@ public final class HeldItemDeliveryInteraction {
         this.onDelivered = Objects.requireNonNull(onDelivered, "onDelivered");
     }
 
-    public com.y271727uy.shopcore.api.component.order.DeliveryResult deliver(ServerPlayer player, Entity customer, ItemStack input) {
+    public com.y271727uy.shopcore.api.order.interaction.DeliveryResult deliver(ServerPlayer player, Entity customer, ItemStack input) {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(customer, "customer");
         Objects.requireNonNull(input, "input");

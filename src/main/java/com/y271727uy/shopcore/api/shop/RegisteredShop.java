@@ -7,11 +7,15 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.RegistryObject;
 
-/** A shop registered by {@link ShopRegistrar}: its block, block item, block entity type and definition. */
+/**
+ * A shop registered by {@link ShopRegistrar}: its block, block item, block entity type, daily report item and
+ * definition.
+ */
 public final class RegisteredShop {
     private final ShopDefinition definition;
     RegistryObject<Block> block;
     RegistryObject<Item> item;
+    RegistryObject<Item> daily;
     RegistryObject<BlockEntityType<ShopBlockEntity>> blockEntityType;
 
     RegisteredShop(ShopDefinition definition) {
@@ -28,6 +32,11 @@ public final class RegisteredShop {
 
     public RegistryObject<Item> item() {
         return item;
+    }
+
+    /** The shop's daily report item, registered as {@code <name>_daily}; see {@code ShopDailies}. */
+    public RegistryObject<Item> daily() {
+        return daily;
     }
 
     public RegistryObject<BlockEntityType<ShopBlockEntity>> blockEntityType() {

@@ -1,7 +1,7 @@
 package com.y271727uy.shopcore.integration.jei.sdmshop;
 
 import com.mojang.logging.LogUtils;
-import com.y271727uy.shopcore.api.component.economic.CurrencyDenomination;
+import com.y271727uy.shopcore.api.economic.currency.CurrencyDenomination;
 import com.y271727uy.shopcore.core.economic.price.Price;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;

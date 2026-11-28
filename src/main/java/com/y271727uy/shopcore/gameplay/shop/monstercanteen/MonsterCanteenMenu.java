@@ -1,6 +1,6 @@
 package com.y271727uy.shopcore.gameplay.shop.monstercanteen;
 
-import com.y271727uy.shopcore.api.component.menu.AcceptedItems;
+import com.y271727uy.shopcore.api.menu.AcceptedItems;
 
 public final class MonsterCanteenMenu {
     public static final AcceptedItems ACCEPTED = AcceptedItems.priced()

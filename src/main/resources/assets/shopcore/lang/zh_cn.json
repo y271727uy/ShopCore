@@ -113,14 +113,14 @@
   "tooltip.shopcore.shop.reputation.tier.legendary": "传奇",
   "tooltip.shopcore.shop.active_orders": "活跃订单：%s"
   ,"item.shopcore.agriculture_daily": "农业日报"
-  ,"item.shopcore.test_shop_daily": "测试店铺日报"
-  ,"message.shopcore.test_shop_daily.popular": "食材观察：%s 在测试店铺很受欢迎。"
-  ,"message.shopcore.test_shop_daily.oversupplied": "市场快讯：%s 在测试店铺出货过多，行情走低。"
-  ,"message.shopcore.test_shop_daily.stable": "本日暂无明显行情变化。"
-  ,"message.shopcore.test_shop_daily.spoiled_food": "震惊！测试店铺竟向顾客提供腐烂变质的食物。"
-  ,"message.shopcore.test_shop_daily.filler.1": "店铺街传闻：今天的客人排队时格外安静。"
-  ,"message.shopcore.test_shop_daily.filler.2": "店铺街传闻：有人说闻到了刚出炉面包的香味。"
-  ,"message.shopcore.test_shop_daily.filler.3": "店铺街传闻：收银台旁的盆栽长出了新叶。"
+  ,"item.shopcore.shop_daily": "%s日报"
+  ,"message.shopcore.shop_daily.popular": "食材观察：%1$s 在%2$s很受欢迎。"
+  ,"message.shopcore.shop_daily.oversupplied": "市场快讯：%1$s 在%2$s出货过多，行情走低。"
+  ,"message.shopcore.shop_daily.stable": "本日暂无明显行情变化。"
+  ,"message.shopcore.shop_daily.spoiled_food": "震惊！%s竟向顾客提供腐烂变质的食物。"
+  ,"message.shopcore.shop_daily.filler.1": "店铺街传闻：今天的客人排队时格外安静。"
+  ,"message.shopcore.shop_daily.filler.2": "店铺街传闻：有人说闻到了刚出炉面包的香味。"
+  ,"message.shopcore.shop_daily.filler.3": "店铺街传闻：收银台旁的盆栽长出了新叶。"
   ,"message.shopcore.agriculture_daily.down_header": "热销行情：价格下跌"
   ,"message.shopcore.agriculture_daily.up_header": "滞销行情：价格上涨"
   ,"message.shopcore.agriculture_daily.entry": "- %s  %s"
@@ -191,5 +191,7 @@
   "message.shopcore.shop.closed": "店铺已打烊",
   "message.shopcore.shop.outside_hours": "未在营业时间内",
   "container.shopcore.shop_menu": "%s菜单",
-  "message.shopcore.shop.status": "%s：%s ｜ 顾客 %s ｜ 进行中订单 %s"
+  "message.shopcore.shop.status": "%s：%s ｜ 顾客 %s ｜ 进行中订单 %s",
+  "shop.shopcore.monster_canteen": "怪物食堂",
+  "shop.shopcore.test_shop": "测试店铺"
 }

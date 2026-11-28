@@ -1,7 +1,8 @@
 package com.y271727uy.shopcore.all;
 
 import com.y271727uy.shopcore.ShopcoreMod;
-import com.y271727uy.shopcore.gameplay.shop.monstercanteen.MonsterCanteenRegistry;
+import com.y271727uy.shopcore.api.shop.RegisteredShop;
+import com.y271727uy.shopcore.api.shop.ShopRegistrar;
 import com.y271727uy.shopcore.integration.list.ListCreativeTabCompat;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -53,7 +54,13 @@ public final class ModCreativeTab {
         output.accept(ModItem.NETHERITE_SELLING_BIN.get());
         output.accept(ModItem.AGRICULTURE_DAILY.get());
         output.accept(ModItem.TEST_SHOP_DAILY.get());
-        output.accept(MonsterCanteenRegistry.COUNTER.item().get());
+        // Every shop ShopCore registers through ShopRegistrar, with its daily report; no shop is named here.
+        for (RegisteredShop shop : ShopRegistrar.allShops()) {
+            if (ShopcoreMod.MODID.equals(shop.item().getId().getNamespace())) {
+                output.accept(shop.item().get());
+                output.accept(shop.daily().get());
+            }
+        }
         // Present only when ShopCore registered its own currency (List not installed).
         ModCurrencyItem.acceptAll(output);
     }

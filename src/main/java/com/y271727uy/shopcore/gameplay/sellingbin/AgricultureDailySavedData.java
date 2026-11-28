@@ -1,7 +1,7 @@
 package com.y271727uy.shopcore.gameplay.sellingbin;
 
 import com.y271727uy.shopcore.ShopcoreMod;
-import com.y271727uy.shopcore.gameplay.daily.AbstractShopDailySavedData;
+import com.y271727uy.shopcore.core.shop.daily.AbstractShopDailySavedData;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;

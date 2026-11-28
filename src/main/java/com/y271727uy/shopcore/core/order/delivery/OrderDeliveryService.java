@@ -4,7 +4,7 @@ import com.y271727uy.shopcore.core.order.OrderLine;
 import com.y271727uy.shopcore.core.order.OrderStatus;
 import com.y271727uy.shopcore.core.order.ShopOrder;
 import com.y271727uy.shopcore.integration.farmerstales.FarmersTalesQualityCompat;
-import com.y271727uy.shopcore.integration.farmerstales.FarmersTalesFoodExpiryCompat;
+import com.y271727uy.shopcore.api.order.delivery.FoodFreshness;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -66,8 +66,8 @@ public final class OrderDeliveryService {
         }
 
         FarmersTalesQualityCompat.CustomerDeliveryBonus qualityBonus = FarmersTalesQualityCompat.getCustomerDeliveryBonus(input);
-        FarmersTalesFoodExpiryCompat.CustomerDeliveryBonus freshnessBonus =
-                FarmersTalesFoodExpiryCompat.getCustomerDeliveryBonus(input, gameTime);
+        FoodFreshness.CustomerDeliveryBonus freshnessBonus =
+                FoodFreshness.getCustomerDeliveryBonus(input, gameTime);
         ShopOrder afterOrder = order.withLines(updatedLines)
                 .withAddedQualityBonus(
                         (long) consumed * (qualityBonus.extraPrice() + freshnessBonus.revenueAdjustment()),

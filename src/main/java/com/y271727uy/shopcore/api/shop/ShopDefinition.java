@@ -1,13 +1,15 @@
 package com.y271727uy.shopcore.api.shop;
 
-import com.y271727uy.shopcore.api.component.consumer.ConsumerQueue;
-import com.y271727uy.shopcore.api.component.consumer.ConsumerSource;
-import com.y271727uy.shopcore.api.component.consumer.QueueConsumers;
-import com.y271727uy.shopcore.api.component.menu.MenuSource;
-import com.y271727uy.shopcore.api.component.order.OrderSettings;
+import com.y271727uy.shopcore.api.consumer.queue.ConsumerQueue;
+import com.y271727uy.shopcore.api.consumer.ConsumerSource;
+import com.y271727uy.shopcore.api.consumer.QueueConsumers;
+import com.y271727uy.shopcore.api.menu.MenuSource;
+import com.y271727uy.shopcore.api.order.generation.OrderSettings;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.Objects;
+import com.y271727uy.shopcore.api.shop.opening.OpeningHours;
 
 /**
  * Shareable assembly settings. Mutable runtime state is created separately for each host.
@@ -41,6 +43,14 @@ public record ShopDefinition(ResourceLocation id, MenuSource menu, QueueConsumer
         if (minimumListings < 0) throw new IllegalArgumentException("minimumListings cannot be negative");
         deliveryMessagePrefix = Objects.requireNonNull(deliveryMessagePrefix, "deliveryMessagePrefix").trim();
         if (deliveryMessagePrefix.isEmpty()) throw new IllegalArgumentException("deliveryMessagePrefix cannot be blank");
+    }
+
+    /**
+     * The shop's player-facing name, translated from {@code shop.<namespace>.<path>} of its id (for
+     * {@code shopcore:monster_canteen}: {@code shop.shopcore.monster_canteen}). Used by the daily report title.
+     */
+    public Component displayName() {
+        return Component.translatable("shop." + id.getNamespace() + "." + id.getPath().replace('/', '.'));
     }
 
     /** This definition with other consumers (where they come from). */

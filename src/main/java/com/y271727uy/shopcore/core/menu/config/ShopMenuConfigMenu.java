@@ -1,8 +1,8 @@
 package com.y271727uy.shopcore.core.menu.config;
 
 import com.y271727uy.shopcore.all.ModMenus;
-import com.y271727uy.shopcore.api.component.menu.PlayerConfiguredMenu;
-import com.y271727uy.shopcore.api.shop.ShopRuntimeHost;
+import com.y271727uy.shopcore.api.menu.PlayerConfiguredMenu;
+import com.y271727uy.shopcore.api.shop.runtime.ShopRuntimeHost;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;

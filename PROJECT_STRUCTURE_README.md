@@ -85,23 +85,21 @@ MenuCatalog.clear();                   // 初始化菜单标签别名表
 
 ### api/ —— 公开 API 门面
 
-其他模组和本模组玩法通过这层调用经济和店铺能力。店铺入口分为 `api.preset` 预制店铺与 `api.component` 可组合零件；公开宿主与运行合同位于 `api.shop`。旧经济与菜单包已移除，迁移说明见 [店铺 API](docs/shop-api.md)。
+其他模组和本模组玩法通过这层调用经济和店铺能力。`api` 的包路径与实现所在的 `core` 包一一对应（`api/<core 下的包>/Xxx.java`）：搭店铺的代码只使用 `api`，`core` 的内部零件、`integration` 与 `mixin` 属于实现。旧经济与菜单包已移除，迁移说明见 [店铺 API](docs/shop-api.md)。
 
-| 文件 | 作用 |
+| 路径 | 作用 |
 |------|------|
 | **ShopcoreApi.java** | API 版本 `3.0.0` 与能力发现入口 |
-| **preset/ShopPresets.java** | 通过公开零件组装预制排队店铺 |
-| **component/** | 菜单来源、商品配置、顾客组、交互/归属合同、订单周期及交付通知 |
-| **shop/ShopBlockEntity.java** | 公开方块实体宿主，承接存档、同步及顾客能力 |
-| **shop/ShopDefinition.java、ShopRuntime.java** | 每家店独立创建运行状态，统一 tick、开关店、拆店、交付与状态查询 |
-| **shop/ShopcoreShops.java** | 类型化查询店铺快照、绑定/解绑结算账户 |
-| **shop/ShopSnapshot.java** | 不暴露 core 领域对象的店铺基础设施快照 |
-| **shop/ShopAccountBindingResult.java** | 店铺账户操作结果 |
-| **component/menu/ShopcoreMenus.java** | 标签菜单注册、候选查询，与订单生成共用解析器 |
-| **component/economic/PriceQuote.java、ShopcorePrices.java** | 只返回公开报价类型的价格查询 |
-| **component/economic/ShopcoreCheckout.java** | 显式区分纯计算与货币物品生成 |
-| **component/economic/ShopcoreCurrency.java** | 货币操作，桥接到 `SdmCurrencyHelperBridge` → SDM Economy |
-| **component/economic/** | 结账输入/结果、货币面额/明细/工厂、货币操作结果；核心引擎也使用这些公开类型 |
+| **factory/ShopPresets.java** | 通过公开零件组装预制排队店铺（对应 `core/factory`） |
+| **consumer/** | 顾客组 `QueueConsumers`、顾客来源 `ConsumerSource(s)`、交互/归属合同；`consumer/queue/` 为排队方式 `ConsumerQueue`、`LinearQueue` |
+| **menu/** | 菜单来源、商品配置、玩家录入菜单；`ShopcoreMenus` 标签菜单注册与候选查询，与订单生成共用解析器 |
+| **economic/checkout/** | 结账输入/结果，`ShopcoreCheckout` 显式区分纯计算与货币物品生成 |
+| **economic/currency/** | 货币面额/明细/工厂/操作结果，`ShopcoreCurrency` 桥接到 `SdmCurrencyHelperBridge` → SDM Economy |
+| **economic/price/** | `PriceQuote`、`ShopcorePrices`，只返回公开报价类型的价格查询 |
+| **order/** | `book/` 订单快照与状态、`interaction/` 交付回执与结果、`settlement/` 结算方式与结果、`generation/` 订单周期、`delivery/` 食物新鲜度 `FoodFreshness` |
+| **shop/** | `ShopDefinition`、公开方块宿主 `ShopBlockEntity`、`ShopRegistrar` 等店铺注册相关类型 |
+| **shop/runtime/** | `ShopRuntime`、`ShopRuntimeHost`、`ShopcoreShops`（快照查询、结算账户绑定/解绑）、`ShopSnapshot`、`ShopFeedback`；`event/` 为交付事件 |
+| **shop/opening/** | 营业时间 `OpeningHours` |
 
 测试店铺已使用公开预制入口，不再直接引用 `core`。银行卡的店铺账户绑定和 Jade 店铺展示也通过公开 API。当前首批零件支持现有横向队列店铺；其他顾客后端、自定义移动/订单策略及复杂菜单仍需后续补充公开合同。
 
@@ -239,7 +237,7 @@ MenuCatalog.clear();                   // 初始化菜单标签别名表
 | **ShopMenuSnapshot.java** | 每家店持有的实际菜单及其版本 |
 | **ShopMenuListingResolver.java** | 将商品栏位与需求池条目解析为可下单商品 |
 
-公开入口位于 `api.component.menu`。通过 `MenuSource` / `MenuListing` 配置店铺商品，通过 `ShopcoreMenus` 注册标签别名及查询候选；旧任意对象绑定 API 已删除。
+公开入口位于 `api.menu`。通过 `MenuSource` / `MenuListing` 配置店铺商品，通过 `ShopcoreMenus` 注册标签别名及查询候选；旧任意对象绑定 API 已删除。
 
 ---
 

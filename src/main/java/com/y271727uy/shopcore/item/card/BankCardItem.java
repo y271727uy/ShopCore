@@ -2,8 +2,8 @@ package com.y271727uy.shopcore.item.card;
 
 import com.y271727uy.shopcore.block.SellingBinBlock;
 import com.y271727uy.shopcore.block.entity.SellingBinBlockEntity;
-import com.y271727uy.shopcore.api.shop.ShopAccountBindingResult;
-import com.y271727uy.shopcore.api.shop.ShopcoreShops;
+import com.y271727uy.shopcore.api.shop.runtime.ShopAccountBindingResult;
+import com.y271727uy.shopcore.api.shop.runtime.ShopcoreShops;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;

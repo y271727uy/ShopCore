@@ -20,7 +20,7 @@ import com.y271727uy.shopcore.core.shop.instance.ShopInstance;
 import com.y271727uy.shopcore.core.shop.runtime.ShopBlockRuntimeHolder;
 import com.y271727uy.shopcore.core.algorithm.micromachinelearning.helper.OrderDemandLearning;
 import com.y271727uy.shopcore.core.algorithm.nashequilibrium.NashMarketPricing;
-import com.y271727uy.shopcore.integration.farmerstales.FarmersTalesFoodExpiryCompat;
+import com.y271727uy.shopcore.api.order.delivery.FoodFreshness;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -111,8 +111,8 @@ public final class OrderInteractionService {
         }
 
         long gameTime = player.level().getGameTime();
-        boolean deliveredRottenFood = FarmersTalesFoodExpiryCompat.getFreshness(input, gameTime)
-                == FarmersTalesFoodExpiryCompat.Freshness.ROTTEN;
+        boolean deliveredRottenFood = FoodFreshness.getFreshness(input, gameTime)
+                == FoodFreshness.Freshness.ROTTEN;
         OrderDeliveryResult deliveryResult = OrderDeliveryService.deliver(orderOptional.get(), input, input.getCount(), gameTime);
         if (!deliveryResult.changed()) {
             return switch (deliveryResult.deliveryStatus()) {

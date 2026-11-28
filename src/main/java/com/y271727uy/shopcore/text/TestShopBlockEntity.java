@@ -1,12 +1,12 @@
 package com.y271727uy.shopcore.text;
 
 import com.y271727uy.shopcore.ShopcoreMod;
-import com.y271727uy.shopcore.api.component.consumer.ConsumerSources;
-import com.y271727uy.shopcore.api.component.consumer.EasyNpcConsumer;
-import com.y271727uy.shopcore.api.component.menu.MenuListing;
-import com.y271727uy.shopcore.api.component.menu.MenuSource;
-import com.y271727uy.shopcore.api.component.order.DeliveryReceipt;
-import com.y271727uy.shopcore.api.preset.ShopPresets;
+import com.y271727uy.shopcore.api.consumer.ConsumerSources;
+import com.y271727uy.shopcore.api.consumer.EasyNpcConsumer;
+import com.y271727uy.shopcore.api.menu.MenuListing;
+import com.y271727uy.shopcore.api.menu.MenuSource;
+import com.y271727uy.shopcore.api.order.interaction.DeliveryReceipt;
+import com.y271727uy.shopcore.api.factory.ShopPresets;
 import com.y271727uy.shopcore.api.shop.ShopBlockEntity;
 import com.y271727uy.shopcore.api.shop.ShopDefinition;
 import net.minecraft.core.BlockPos;
@@ -26,8 +26,8 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Reference consumer of the public API: configuration and gameplay feedback only. */
 public class TestShopBlockEntity extends ShopBlockEntity {
     private static final String DEPARTURE_PARTICLES_SHOWN_TAG = "TestDepartureParticlesShown";
-    static final ResourceLocation SHOP_ID = ResourceLocation.fromNamespaceAndPath(ShopcoreMod.MODID, "test_shop");
-    private static final ShopDefinition DEFINITION = ShopPresets.linearQueue(
+    public static final ResourceLocation SHOP_ID =ResourceLocation.fromNamespaceAndPath(ShopcoreMod.MODID, "test_shop");
+    public static final ShopDefinition DEFINITION = ShopPresets.linearQueue(
                     SHOP_ID,
                     MenuSource.fixed(new MenuListing("minecraft:apple", 4, 4),
                             new MenuListing("minecraft:wheat", 2, 4),
@@ -82,7 +82,7 @@ public class TestShopBlockEntity extends ShopBlockEntity {
 
     @Override
     public void delivered(ServerPlayer player, DeliveryReceipt receipt) {
-        // Daily report statistics are collected by TestShopDailyEvents via ShopDeliveredEvent.
+        // Daily report statistics are collected for every shop by ShopCore via ShopDeliveredEvent.
         playDeliverySound(player);
     }
 

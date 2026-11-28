@@ -3,7 +3,7 @@ package com.y271727uy.shopcore.core.consumer;
 import com.y271727uy.shopcore.core.consumer.common.ConsumerActor;
 import com.y271727uy.shopcore.core.consumer.common.ConsumerMemory;
 import com.y271727uy.shopcore.core.consumer.common.wait.QueueConsumerPhase;
-import com.y271727uy.shopcore.api.component.economic.CheckoutResult;
+import com.y271727uy.shopcore.api.economic.checkout.CheckoutResult;
 import com.y271727uy.shopcore.core.economic.tax.Tax;
 import com.y271727uy.shopcore.core.order.interaction.*;
 import com.y271727uy.shopcore.core.order.settlement.*;
@@ -83,8 +83,8 @@ public final class DeliveryInteractionRegression {
         for (boolean settled : List.of(true, false)) {
             var tax = Tax.calculate(2000, false);
             var operation = settled
-                    ? com.y271727uy.shopcore.api.component.economic.CurrencyOperationResult.success(1900, OptionalDouble.empty(), "ok")
-                    : com.y271727uy.shopcore.api.component.economic.CurrencyOperationResult.failure(1900, "bank unavailable");
+                    ? com.y271727uy.shopcore.api.economic.currency.CurrencyOperationResult.success(1900, OptionalDouble.empty(), "ok")
+                    : com.y271727uy.shopcore.api.economic.currency.CurrencyOperationResult.failure(1900, "bank unavailable");
             var settlement = new OrderSettlementResult(OrderSettlementMode.ACCOUNT_DEPOSIT, settled,
                     2000, 1900, 100, 3, tax, new CheckoutResult(List.of(), List.of(), 1900, 3),
                     Optional.of(operation), BusinessSessionStats.empty());

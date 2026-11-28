@@ -1,14 +1,14 @@
 package com.y271727uy.shopcore.integration.easynpc;
 
-import com.y271727uy.shopcore.api.component.consumer.ConsumerSource;
-import com.y271727uy.shopcore.api.component.consumer.EasyNpcConsumer;
+import com.y271727uy.shopcore.api.consumer.ConsumerSource;
+import com.y271727uy.shopcore.api.consumer.EasyNpcConsumer;
 import de.markusbordihn.easynpc.entity.ModEntityType;
 
 import java.util.Arrays;
 
 /**
  * Direct Easy NPC references. Call only after {@code ModIntegration.EASY_NPC.isLoaded()};
- * use {@link com.y271727uy.shopcore.api.component.consumer.ConsumerSources#easyNpc} instead.
+ * use {@link com.y271727uy.shopcore.api.consumer.ConsumerSources#easyNpc} instead.
  */
 public final class EasyNpcConsumerSources {
     private EasyNpcConsumerSources() {

@@ -14,8 +14,16 @@ import com.y271727uy.shopcore.client.screen.SellingBinScreen;
 import com.y271727uy.shopcore.client.screen.ShopMenuConfigScreen;
 import com.y271727uy.shopcore.integration.jei.tooltip.SellingBinClientTooltipComponent;
 import com.y271727uy.shopcore.integration.jei.tooltip.SellingBinTooltipComponent;
+import com.y271727uy.shopcore.core.shop.daily.ShopDailyItem;
 import com.y271727uy.shopcore.recipe.SellingBinRecipeLookup;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.ModelBakery;
+import net.minecraft.client.resources.model.ModelResourceLocation;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.ModelEvent;
+import net.minecraftforge.registries.ForgeRegistries;
+import java.util.Map;
 import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
@@ -58,6 +66,37 @@ public final class ShopcoreClientEvents {
         @SubscribeEvent
         public static void registerTooltipComponents(RegisterClientTooltipComponentFactoriesEvent event) {
             event.register(SellingBinTooltipComponent.class, SellingBinClientTooltipComponent::new);
+        }
+
+        /** The shared daily report model, baked so shops without an item model of their own can use it. */
+        private static final ResourceLocation SHOP_DAILY_MODEL =
+                ResourceLocation.fromNamespaceAndPath(ShopcoreMod.MODID, "item/shop_daily");
+
+        @SubscribeEvent
+        public static void registerAdditionalModels(ModelEvent.RegisterAdditional event) {
+            event.register(SHOP_DAILY_MODEL);
+        }
+
+        /** Daily report items whose shop shipped no item model get the shared newspaper model. */
+        @SubscribeEvent
+        public static void useSharedDailyModel(ModelEvent.ModifyBakingResult event) {
+            Map<ResourceLocation, BakedModel> models = event.getModels();
+            BakedModel shared = models.get(SHOP_DAILY_MODEL);
+            if (shared == null) {
+                return;
+            }
+            BakedModel missing = models.get(ModelBakery.MISSING_MODEL_LOCATION);
+            for (ShopDailyItem item : ShopDailyItem.all()) {
+                ResourceLocation id = ForgeRegistries.ITEMS.getKey(item);
+                if (id == null) {
+                    continue;
+                }
+                ModelResourceLocation location = new ModelResourceLocation(id, "inventory");
+                BakedModel current = models.get(location);
+                if (current == null || current == missing) {
+                    models.put(location, shared);
+                }
+            }
         }
     }
 

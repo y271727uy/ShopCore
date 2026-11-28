@@ -1,11 +1,11 @@
 package com.y271727uy.shopcore.core.factory.linear;
 
-import com.y271727uy.shopcore.api.component.consumer.ConsumerSource;
-import com.y271727uy.shopcore.api.component.consumer.ConsumerSources;
-import com.y271727uy.shopcore.api.component.consumer.LinearQueue;
-import com.y271727uy.shopcore.api.component.consumer.QueueConsumers;
-import com.y271727uy.shopcore.api.component.menu.MenuSource;
-import com.y271727uy.shopcore.api.component.order.OrderSettings;
+import com.y271727uy.shopcore.api.consumer.ConsumerSource;
+import com.y271727uy.shopcore.api.consumer.ConsumerSources;
+import com.y271727uy.shopcore.api.consumer.queue.LinearQueue;
+import com.y271727uy.shopcore.api.consumer.QueueConsumers;
+import com.y271727uy.shopcore.api.menu.MenuSource;
+import com.y271727uy.shopcore.api.order.generation.OrderSettings;
 import com.y271727uy.shopcore.api.shop.ShopDefinition;
 import com.y271727uy.shopcore.core.consumer.common.movement.ConsumerMovement;
 import com.y271727uy.shopcore.core.consumer.common.movement.ConsumerMovements;

@@ -1,6 +1,6 @@
 package com.y271727uy.shopcore.core.order;
 
-import com.y271727uy.shopcore.api.component.economic.ShopcorePrices;
+import com.y271727uy.shopcore.api.economic.price.ShopcorePrices;
 import com.y271727uy.shopcore.core.menu.MenuItemCandidates;
 import com.y271727uy.shopcore.core.market.tier.MarketTierConfig;
 import com.y271727uy.shopcore.core.market.tier.MarketTierConfigs;
@@ -10,7 +10,7 @@ import com.y271727uy.shopcore.core.unlock.FeatureKey;
 import com.y271727uy.shopcore.core.algorithm.micromachinelearning.routing.BatchOrderCandidateScorer;
 import com.y271727uy.shopcore.core.algorithm.nashequilibrium.NashMarketPricing;
 import com.y271727uy.shopcore.core.algorithm.micromachinelearning.routing.ScoredOrderCandidate;
-import com.y271727uy.shopcore.api.component.economic.PriceQuote;
+import com.y271727uy.shopcore.api.economic.price.PriceQuote;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;

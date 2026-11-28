@@ -1,10 +1,10 @@
 package com.y271727uy.shopcore.gameplay.shop.monstercanteen;
 
 import com.y271727uy.shopcore.ShopcoreMod;
-import com.y271727uy.shopcore.api.component.consumer.ConsumerSources;
-import com.y271727uy.shopcore.api.component.consumer.EasyNpcConsumer;
-import com.y271727uy.shopcore.api.preset.ShopPresets;
-import com.y271727uy.shopcore.api.shop.OpeningHours;
+import com.y271727uy.shopcore.api.consumer.ConsumerSources;
+import com.y271727uy.shopcore.api.consumer.EasyNpcConsumer;
+import com.y271727uy.shopcore.api.factory.ShopPresets;
+import com.y271727uy.shopcore.api.shop.opening.OpeningHours;
 import com.y271727uy.shopcore.api.shop.RegisteredShop;
 import com.y271727uy.shopcore.api.shop.ShopRegistrar;
 import net.minecraft.resources.ResourceLocation;

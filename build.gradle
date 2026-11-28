@@ -245,7 +245,6 @@ dependencies {
     modImplementation("maven.modrinth:ldlib:NzNZILgs")
 
     modImplementation("maven.modrinth:kotlin-for-forge:Zsh14XeQ")
-    modImplementation("modernfix:modernfix-forge-5.27.93-mc1.20.1")
 
     //modRuntimeOnly("maven.modrinth:probejs:7.0.0")
     //modRuntimeOnly("maven.modrinth:manors-bounty:D0TALYL6")

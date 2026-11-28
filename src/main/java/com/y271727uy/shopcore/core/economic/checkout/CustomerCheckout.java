@@ -1,10 +1,10 @@
 package com.y271727uy.shopcore.core.economic.checkout;
 
-import com.y271727uy.shopcore.api.component.economic.CheckoutInput;
-import com.y271727uy.shopcore.api.component.economic.CheckoutResult;
-import com.y271727uy.shopcore.api.component.economic.CurrencyDenomination;
-import com.y271727uy.shopcore.api.component.economic.CurrencyPayout;
-import com.y271727uy.shopcore.api.component.economic.CurrencyStackFactory;
+import com.y271727uy.shopcore.api.economic.checkout.CheckoutInput;
+import com.y271727uy.shopcore.api.economic.checkout.CheckoutResult;
+import com.y271727uy.shopcore.api.economic.currency.CurrencyDenomination;
+import com.y271727uy.shopcore.api.economic.currency.CurrencyPayout;
+import com.y271727uy.shopcore.api.economic.currency.CurrencyStackFactory;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;

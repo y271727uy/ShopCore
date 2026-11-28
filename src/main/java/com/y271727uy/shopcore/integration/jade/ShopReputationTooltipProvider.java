@@ -1,7 +1,7 @@
 package com.y271727uy.shopcore.integration.jade;
 
 import com.y271727uy.shopcore.ShopcoreMod;
-import com.y271727uy.shopcore.api.shop.ShopcoreShops;
+import com.y271727uy.shopcore.api.shop.runtime.ShopcoreShops;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;

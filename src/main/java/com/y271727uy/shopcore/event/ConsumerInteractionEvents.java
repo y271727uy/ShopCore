@@ -3,7 +3,7 @@ package com.y271727uy.shopcore.event;
 import com.y271727uy.shopcore.ShopcoreMod;
 import com.y271727uy.shopcore.core.consumer.common.entity.EntityConsumerActor;
 import com.y271727uy.shopcore.core.consumer.common.entity.EntityPersistentConsumerMemory;
-import com.y271727uy.shopcore.api.component.consumer.ConsumerInteractionTarget;
+import com.y271727uy.shopcore.api.consumer.ConsumerInteractionTarget;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;

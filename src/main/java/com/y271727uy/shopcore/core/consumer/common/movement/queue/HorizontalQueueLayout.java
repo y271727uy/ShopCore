@@ -1,6 +1,6 @@
 package com.y271727uy.shopcore.core.consumer.common.movement.queue;
 
-import com.y271727uy.shopcore.api.component.consumer.LinearQueue;
+import com.y271727uy.shopcore.api.consumer.queue.LinearQueue;
 import com.y271727uy.shopcore.core.consumer.common.ConsumerActor;
 import com.y271727uy.shopcore.core.consumer.common.layout.ConsumerLayoutTransform;
 import net.minecraft.core.BlockPos;

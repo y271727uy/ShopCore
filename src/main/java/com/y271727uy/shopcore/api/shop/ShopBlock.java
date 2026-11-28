@@ -26,6 +26,9 @@ import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.BlockHitResult;
 
 import javax.annotation.Nullable;
+import com.y271727uy.shopcore.api.shop.runtime.ShopRuntimeHost;
+import com.y271727uy.shopcore.api.shop.runtime.ShopStatus;
+import com.y271727uy.shopcore.api.shop.runtime.ShopcoreShops;
 
 /**
  * Public base block for shops whose block entity is a {@link ShopRuntimeHost} (usually a {@link ShopBlockEntity}).

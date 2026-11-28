@@ -1,7 +1,7 @@
 package com.y271727uy.shopcore.all;
 
 import com.y271727uy.shopcore.ShopcoreMod;
-import com.y271727uy.shopcore.api.component.economic.CurrencyDenomination;
+import com.y271727uy.shopcore.api.economic.currency.CurrencyDenomination;
 import com.y271727uy.shopcore.integration.list.ListCurrencyCompat;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;

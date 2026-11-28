@@ -1,6 +1,6 @@
 package com.y271727uy.shopcore.core.consumer.common.movement;
 
-import com.y271727uy.shopcore.api.component.consumer.LinearQueue;
+import com.y271727uy.shopcore.api.consumer.queue.LinearQueue;
 import com.y271727uy.shopcore.core.consumer.common.ConsumerActor;
 import com.y271727uy.shopcore.core.consumer.common.movement.queue.CounterQueueLayout;
 import com.y271727uy.shopcore.core.consumer.common.movement.queue.CounterQueueMovement;

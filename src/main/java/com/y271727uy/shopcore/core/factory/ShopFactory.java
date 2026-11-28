@@ -1,8 +1,8 @@
 package com.y271727uy.shopcore.core.factory;
 
-import com.y271727uy.shopcore.api.component.consumer.ConsumerQueue;
-import com.y271727uy.shopcore.api.component.menu.AcceptedItems;
-import com.y271727uy.shopcore.api.component.menu.MenuSource;
+import com.y271727uy.shopcore.api.consumer.queue.ConsumerQueue;
+import com.y271727uy.shopcore.api.menu.AcceptedItems;
+import com.y271727uy.shopcore.api.menu.MenuSource;
 import com.y271727uy.shopcore.api.shop.ShopDefinition;
 import com.y271727uy.shopcore.core.consumer.common.movement.ConsumerMovement;
 import net.minecraft.core.BlockPos;

@@ -1,6 +1,6 @@
 package com.y271727uy.shopcore.core.consumer.common.entity;
 
-import com.y271727uy.shopcore.api.component.consumer.ConsumerSource;
+import com.y271727uy.shopcore.api.consumer.ConsumerSource;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;

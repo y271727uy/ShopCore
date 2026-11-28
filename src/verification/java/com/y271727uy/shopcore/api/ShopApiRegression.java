@@ -1,12 +1,23 @@
 package com.y271727uy.shopcore.api;
 
-import com.y271727uy.shopcore.api.component.consumer.ConsumerOwnershipTarget;
-import com.y271727uy.shopcore.api.component.menu.MenuListing;
-import com.y271727uy.shopcore.api.component.menu.MenuSource;
-import com.y271727uy.shopcore.api.component.menu.ShopcoreMenus;
-import com.y271727uy.shopcore.api.component.economic.*;
-import com.y271727uy.shopcore.api.preset.ShopPresets;
-import com.y271727uy.shopcore.api.shop.*;
+import com.y271727uy.shopcore.api.consumer.ConsumerOwnershipTarget;
+import com.y271727uy.shopcore.api.menu.MenuListing;
+import com.y271727uy.shopcore.api.menu.MenuSource;
+import com.y271727uy.shopcore.api.menu.ShopcoreMenus;
+import com.y271727uy.shopcore.api.economic.checkout.CheckoutInput;
+import com.y271727uy.shopcore.api.economic.checkout.CheckoutResult;
+import com.y271727uy.shopcore.api.economic.currency.CurrencyDenomination;
+import com.y271727uy.shopcore.api.economic.currency.CurrencyPayout;
+import com.y271727uy.shopcore.api.economic.price.PriceQuote;
+import com.y271727uy.shopcore.api.economic.checkout.ShopcoreCheckout;
+import com.y271727uy.shopcore.api.economic.currency.ShopcoreCurrency;
+import com.y271727uy.shopcore.api.economic.price.ShopcorePrices;
+import com.y271727uy.shopcore.api.factory.ShopPresets;
+import com.y271727uy.shopcore.api.shop.runtime.ShopAccountBindingResult;
+import com.y271727uy.shopcore.api.shop.ShopBlockEntity;
+import com.y271727uy.shopcore.api.shop.ShopDefinition;
+import com.y271727uy.shopcore.api.shop.runtime.ShopRuntime;
+import com.y271727uy.shopcore.api.shop.runtime.ShopcoreShops;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -159,12 +170,19 @@ public final class ShopApiRegression {
     }
 
     private static void referenceConsumersUseApi() {
-        for (String resource : List.of("text/TestShopBlockEntity.class", "item/card/BankCardItem.class",
+        // Code that builds shops goes through the API only; core parts, integrations and mixins are implementation.
+        for (String resource : List.of("text/TestShopBlock.class", "text/TestShopBlockEntity.class",
+                "text/TestShopRegistry.class",
+                "gameplay/shop/monstercanteen/MonsterCanteenRegistry.class", "item/card/BankCardItem.class",
                 "integration/jade/ShopReputationTooltipProvider.class", "client/PriceTooltipHandler.class")) {
             try (var stream = ShopApiRegression.class.getResourceAsStream("/com/y271727uy/shopcore/" + resource)) {
                 check(stream != null, "reference consumer class is available: " + resource);
                 String bytecode = new String(stream.readAllBytes(), StandardCharsets.ISO_8859_1);
                 check(!bytecode.contains("com/y271727uy/shopcore/core/"), "reference consumer bypasses the API: " + resource);
+                if (!resource.startsWith("integration/")) {
+                    check(!bytecode.contains("com/y271727uy/shopcore/integration/"),
+                            "reference consumer reaches into an integration: " + resource);
+                }
             } catch (IOException ex) {
                 throw new AssertionError("cannot inspect API consumer " + resource, ex);
             }

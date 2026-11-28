@@ -1,11 +1,11 @@
 package com.y271727uy.shopcore.core.order.settlement;
 
-import com.y271727uy.shopcore.api.component.economic.ShopcoreCheckout;
-import com.y271727uy.shopcore.api.component.economic.ShopcoreCurrency;
+import com.y271727uy.shopcore.api.economic.checkout.ShopcoreCheckout;
+import com.y271727uy.shopcore.api.economic.currency.ShopcoreCurrency;
 import com.y271727uy.shopcore.core.shop.session.BusinessSessionStats;
-import com.y271727uy.shopcore.api.component.economic.CheckoutInput;
-import com.y271727uy.shopcore.api.component.economic.CheckoutResult;
-import com.y271727uy.shopcore.api.component.economic.CurrencyOperationResult;
+import com.y271727uy.shopcore.api.economic.checkout.CheckoutInput;
+import com.y271727uy.shopcore.api.economic.checkout.CheckoutResult;
+import com.y271727uy.shopcore.api.economic.currency.CurrencyOperationResult;
 import com.y271727uy.shopcore.core.economic.tax.Tax;
 
 import java.util.Objects;

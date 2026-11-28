@@ -1,7 +1,7 @@
 package com.y271727uy.shopcore.integration.list;
 
 import com.y271727uy.shopcore.ShopcoreMod;
-import com.y271727uy.shopcore.api.component.economic.CurrencyDenomination;
+import com.y271727uy.shopcore.api.economic.currency.CurrencyDenomination;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
 import net.minecraftforge.eventbus.api.SubscribeEvent;

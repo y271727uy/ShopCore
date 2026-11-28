@@ -1,6 +1,6 @@
 package com.y271727uy.shopcore.core.consumer.common.lifecycle;
 
-import com.y271727uy.shopcore.api.component.consumer.ConsumerOwnershipTarget;
+import com.y271727uy.shopcore.api.consumer.ConsumerOwnershipTarget;
 import com.y271727uy.shopcore.core.consumer.common.entity.EntityConsumerActor;
 import com.y271727uy.shopcore.core.consumer.common.entity.EntityPersistentConsumerMemory;
 import com.y271727uy.shopcore.core.consumer.common.entity.ManualMobConsumerNavigator;

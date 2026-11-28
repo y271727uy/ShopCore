@@ -1,7 +1,7 @@
 package com.y271727uy.shopcore.core.economic.currency;
 
-import com.y271727uy.shopcore.api.component.economic.CurrencyDenomination;
-import com.y271727uy.shopcore.api.component.economic.CurrencyStackFactory;
+import com.y271727uy.shopcore.api.economic.currency.CurrencyDenomination;
+import com.y271727uy.shopcore.api.economic.currency.CurrencyStackFactory;
 import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;

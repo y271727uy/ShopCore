@@ -11,15 +11,25 @@ public final class ShopcoreApi {
             "economic.currency",
             "economic.prices",
             "economic.checkout",
+            "economic.tax",
+            "gameplay.sellingbin.market",
+            "gameplay.sellingbin.events",
             "menu.catalog",
             "shop.infrastructure",
             "shop.settlement_account",
-            "shop.preset.horizontal_queue",
+            "shop.preset.linear_queue",
+            "shop.registrar",
+            "shop.daily",
+            "shop.opening_hours",
             "shop.components.menu",
+            "shop.components.menu.player_configured",
             "shop.components.orders",
             "shop.orders.snapshots",
             "shop.delivery.results",
-            "shop.components.queue_consumers"
+            "shop.events",
+            "shop.components.queue_consumers",
+            "shop.components.consumer_sources",
+            "shop.components.food_freshness"
     );
 
     private ShopcoreApi() {

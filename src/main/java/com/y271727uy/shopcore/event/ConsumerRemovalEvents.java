@@ -3,7 +3,7 @@ package com.y271727uy.shopcore.event;
 import com.y271727uy.shopcore.ShopcoreMod;
 import com.y271727uy.shopcore.core.consumer.common.entity.EntityConsumerActor;
 import com.y271727uy.shopcore.core.consumer.common.entity.EntityPersistentConsumerMemory;
-import com.y271727uy.shopcore.api.component.consumer.ConsumerOwnershipTarget;
+import com.y271727uy.shopcore.api.consumer.ConsumerOwnershipTarget;
 import com.y271727uy.shopcore.core.order.prompt.overhead.CustomerOverheadOrderPromptService;
 import com.y271727uy.shopcore.core.order.taking.EntityOrderTakingMemory;
 import net.minecraft.server.level.ServerLevel;

@@ -1,16 +1,22 @@
 package com.y271727uy.shopcore.core.shop.runtime;
 
-import com.y271727uy.shopcore.api.component.economic.ShopcorePrices;
-import com.y271727uy.shopcore.api.component.menu.PlayerConfiguredMenu;
-import com.y271727uy.shopcore.api.component.order.DeliveryReceipt;
-import com.y271727uy.shopcore.api.shop.ShopAccountBindingResult;
+import com.y271727uy.shopcore.api.economic.price.ShopcorePrices;
+import com.y271727uy.shopcore.api.menu.PlayerConfiguredMenu;
+import com.y271727uy.shopcore.api.order.interaction.DeliveryReceipt;
+import com.y271727uy.shopcore.api.shop.runtime.ShopAccountBindingResult;
 import com.y271727uy.shopcore.api.shop.ShopDefinition;
-import com.y271727uy.shopcore.api.shop.OpeningHours;
-import com.y271727uy.shopcore.api.shop.ShopFeedback;
-import com.y271727uy.shopcore.api.shop.ShopRuntime;
-import com.y271727uy.shopcore.api.shop.ShopSnapshot;
-import com.y271727uy.shopcore.api.shop.ShopStatus;
-import com.y271727uy.shopcore.api.shop.event.ShopDeliveredEvent;
+import com.y271727uy.shopcore.api.shop.opening.OpeningHours;
+import com.y271727uy.shopcore.api.shop.runtime.ShopFeedback;
+import com.y271727uy.shopcore.api.shop.runtime.ShopRuntime;
+import com.y271727uy.shopcore.api.shop.runtime.ShopSnapshot;
+import com.y271727uy.shopcore.api.shop.runtime.ShopStatus;
+import com.y271727uy.shopcore.api.shop.runtime.event.ShopDeliveredEvent;
+import com.y271727uy.shopcore.api.shop.runtime.event.ShopClosedEvent;
+import com.y271727uy.shopcore.api.shop.runtime.event.ShopConsumerArrivedEvent;
+import com.y271727uy.shopcore.api.shop.runtime.event.ShopConsumerDepartingEvent;
+import com.y271727uy.shopcore.api.shop.runtime.event.ShopOpenedEvent;
+import com.y271727uy.shopcore.api.shop.runtime.event.ShopOrderCreatedEvent;
+import com.y271727uy.shopcore.api.shop.runtime.event.ShopOrderEndedEvent;
 import com.y271727uy.shopcore.core.consumer.common.entity.EntityConsumerActor;
 import com.y271727uy.shopcore.core.consumer.common.entity.EntityConsumerPopulation;
 import com.y271727uy.shopcore.core.consumer.common.entity.EntityPersistentConsumerMemory;
@@ -49,8 +55,8 @@ import net.minecraft.world.ContainerHelper;
 import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import com.y271727uy.shopcore.api.component.order.DeliveryResult;
-import com.y271727uy.shopcore.api.component.order.OrderSnapshot;
+import com.y271727uy.shopcore.api.order.interaction.DeliveryResult;
+import com.y271727uy.shopcore.api.order.book.OrderSnapshot;
 import com.y271727uy.shopcore.core.order.interaction.OrderApiSnapshots;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -95,6 +101,8 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
     private NonNullList<ItemStack> recordedMenu;
     private boolean recordedMenuDirty = true;
     private ShopRuntimeTickResult lastTickResult;
+    /** Open state last reported by shop events; null until the first tick after construction or load. */
+    private Boolean observedOpen;
 
     public ConfiguredShopRuntime(BlockEntity host, ShopDefinition definition, Supplier<Direction> facing,
                                  ShopFeedback feedback) {
@@ -112,9 +120,15 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
                             }
                         }) {
                     @Override
-                    public void arrived(EntityConsumerActor actor) { feedback.arrived(actor.entity()); }
+                    public void arrived(EntityConsumerActor actor) {
+                        feedback.arrived(actor.entity());
+                        MinecraftForge.EVENT_BUS.post(new ShopConsumerArrivedEvent(host, definition.id(), actor.entity()));
+                    }
                     @Override
-                    public void departing(EntityConsumerActor actor) { feedback.departing(actor.entity()); }
+                    public void departing(EntityConsumerActor actor) {
+                        feedback.departing(actor.entity());
+                        MinecraftForge.EVENT_BUS.post(new ShopConsumerDepartingEvent(host, definition.id(), actor.entity()));
+                    }
                 }, host::setChanged);
         delivery = new HeldItemDeliveryInteraction(this, memory, this::initialize, this::changedAndSync,
                 CustomerOrderPresentation.OVERHEAD, definition.debugDeliveryMessages()
@@ -245,13 +259,34 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
     }
 
     @Override
-    public void tick(ServerLevel level) { lifecycle.tick(level, level.getGameTime()); }
+    public void tick(ServerLevel level) {
+        if (observedOpen == null) {
+            initialize();
+            observedOpen = shop.isOpen();
+        }
+        lifecycle.tick(level, level.getGameTime());
+        boolean open = shop != null && shop.isOpen();
+        if (open != observedOpen) {
+            observedOpen = open;
+            // Opening and closing happen on runtime checks; an open request still on means the shop closed itself.
+            MinecraftForge.EVENT_BUS.post(open ? new ShopOpenedEvent(host, definition.id())
+                    : new ShopClosedEvent(host, definition.id(),
+                    openRequested ? ShopClosedEvent.Reason.AUTOMATIC : ShopClosedEvent.Reason.PLAYER));
+        }
+    }
     @Override
     public boolean toggleOpenRequested() {
         return lifecycle.toggleOpenRequested(host.getLevel() instanceof ServerLevel level ? level : null);
     }
     @Override
-    public void removed(ServerLevel level) { lifecycle.removed(level); }
+    public void removed(ServerLevel level) {
+        boolean wasOpen = shop != null && shop.isOpen();
+        lifecycle.removed(level);
+        if (wasOpen) {
+            observedOpen = false;
+            MinecraftForge.EVENT_BUS.post(new ShopClosedEvent(host, definition.id(), ShopClosedEvent.Reason.REMOVED));
+        }
+    }
     @Override
     public ShopStatus status() {
         initialize();
@@ -399,6 +434,21 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
             var ended = changes.stream().filter(OrderStateChange::endsOrder)
                     .map(OrderStateChange::orderId).collect(Collectors.toSet());
             if (!ended.isEmpty()) consumers.ordersEnded(population(level), ended);
+            postOrderEvents(changes);
+        }
+    }
+
+    /** New orders (no previous status) and orders leaving PENDING/PARTIAL; partial deliveries are not reported. */
+    private void postOrderEvents(List<OrderStateChange> changes) {
+        for (OrderStateChange change : changes) {
+            boolean created = change.before() == null;
+            if (!created && !change.endsOrder()) {
+                continue;
+            }
+            orders.find(change.orderId()).map(OrderApiSnapshots::order).ifPresent(order ->
+                    MinecraftForge.EVENT_BUS.post(created
+                            ? new ShopOrderCreatedEvent(host, definition.id(), order)
+                            : new ShopOrderEndedEvent(host, definition.id(), order)));
         }
     }
 }

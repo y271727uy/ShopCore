@@ -82,13 +82,50 @@ public final class SellingBinGroupManager {
         );
     }
 
+    /**
+     * The four layers of {@code priceKey}'s market bonus: {@code [floating, seasonal, virtualStock, longTerm]};
+     * their sum is {@link #getPriceBonus}.
+     */
+    public static int[] priceBonusLayers(ServerLevel level, ResourceLocation priceKey) {
+        SellingBinMarketSavedData marketData = SellingBinMarketSavedData.get(level);
+        long currentDay = Math.floorDiv(level.getDayTime(), DAY_LENGTH_TICKS);
+        return new int[]{
+                marketData.getFloatingPriceBonus(priceKey),
+                marketData.getSeasonalPriceBonus(priceKey),
+                marketData.getVirtualStockPriceBonus(priceKey),
+                marketData.getLongTermPriceBonus(priceKey, currentDay)
+        };
+    }
+
     public static boolean recordSale(ServerLevel level, SellingBinRecipe recipe, ItemStack soldStack, int soldCount) {
         if (!recipe.isTradeBalance() || soldStack.isEmpty() || soldCount <= 0) {
             return false;
         }
+        return recordTradeBalancedSale(level, recipe.getPriceKey(soldStack), soldCount);
+    }
 
+    /**
+     * Records a sale made outside a selling bin (e.g. a shop delivery). Only items sold by a trade-balanced selling
+     * bin recipe have a market; others are ignored and return {@code false}.
+     */
+    public static boolean recordSale(ServerLevel level, ResourceLocation priceKey, int soldCount) {
+        if (priceKey == null || soldCount <= 0 || !isTradeBalanced(level, priceKey)) {
+            return false;
+        }
+        return recordTradeBalancedSale(level, priceKey, soldCount);
+    }
+
+    private static boolean isTradeBalanced(ServerLevel level, ResourceLocation priceKey) {
+        for (SellingBinRecipe recipe : level.getRecipeManager().getAllRecipesFor(ModRecipes.SELLING_BIN_RECIPE_TYPE.get())) {
+            if (recipe.isTradeBalance() && recipe.getPriceKeys().contains(priceKey)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean recordTradeBalancedSale(ServerLevel level, ResourceLocation priceKey, int soldCount) {
         SellingBinMarketSavedData marketData = SellingBinMarketSavedData.get(level);
-        ResourceLocation priceKey = recipe.getPriceKey(soldStack);
         long currentDay = Math.floorDiv(level.getDayTime(), DAY_LENGTH_TICKS);
         boolean changed = marketData.recordSale(priceKey, currentDay);
         int virtualStockAmount = TradeBalanceMultiplierConfig.scaledVirtualStock(priceKey, soldCount);

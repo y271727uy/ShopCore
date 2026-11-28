@@ -1,7 +1,7 @@
 package com.y271727uy.shopcore.client;
 
 import com.y271727uy.shopcore.ShopcoreMod;
-import com.y271727uy.shopcore.api.component.economic.ShopcorePrices;
+import com.y271727uy.shopcore.api.economic.price.ShopcorePrices;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.api.distmarker.Dist;

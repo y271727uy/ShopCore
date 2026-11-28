@@ -7,6 +7,10 @@ import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import com.y271727uy.shopcore.api.shop.runtime.ShopFeedback;
+import com.y271727uy.shopcore.api.shop.runtime.ShopRuntime;
+import com.y271727uy.shopcore.api.shop.runtime.ShopRuntimeHost;
+import com.y271727uy.shopcore.api.shop.runtime.ShopcoreShops;
 
 /** Public block host. Subclasses supply configuration and gameplay feedback through API types only. */
 public abstract class ShopBlockEntity extends BlockEntity implements ShopRuntimeHost, ShopFeedback {

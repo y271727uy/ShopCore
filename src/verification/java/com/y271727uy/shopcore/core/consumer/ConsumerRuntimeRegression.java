@@ -197,17 +197,17 @@ public final class ConsumerRuntimeRegression {
 
     private static void ownershipRecovery() {
         UUID id = new UUID(0, 42);
-        com.y271727uy.shopcore.api.component.consumer.ConsumerOwnershipTarget original = id::equals;
-        com.y271727uy.shopcore.api.component.consumer.ConsumerOwnershipTarget replacement = candidate -> false;
-        check(!com.y271727uy.shopcore.api.component.consumer.ConsumerOwnershipTarget
+        com.y271727uy.shopcore.api.consumer.ConsumerOwnershipTarget original = id::equals;
+        com.y271727uy.shopcore.api.consumer.ConsumerOwnershipTarget replacement = candidate -> false;
+        check(!com.y271727uy.shopcore.api.consumer.ConsumerOwnershipTarget
                 .shouldDetach(false, null, id), "unloaded shop is deferred, not mistaken for removal");
-        check(!com.y271727uy.shopcore.api.component.consumer.ConsumerOwnershipTarget
+        check(!com.y271727uy.shopcore.api.consumer.ConsumerOwnershipTarget
                 .shouldDetach(true, original, id), "valid loaded owner preserves consumer behavior");
-        check(com.y271727uy.shopcore.api.component.consumer.ConsumerOwnershipTarget
+        check(com.y271727uy.shopcore.api.consumer.ConsumerOwnershipTarget
                 .shouldDetach(true, null, id), "removed shop triggers orphan recovery");
-        check(com.y271727uy.shopcore.api.component.consumer.ConsumerOwnershipTarget
+        check(com.y271727uy.shopcore.api.consumer.ConsumerOwnershipTarget
                 .shouldDetach(true, replacement, id), "replacement shop cannot inherit old consumers");
-        check(com.y271727uy.shopcore.api.component.consumer.ConsumerOwnershipTarget
+        check(com.y271727uy.shopcore.api.consumer.ConsumerOwnershipTarget
                 .shouldDetach(true, original, new UUID(0, 43)), "stale consumer absent from roster is recovered");
     }
 

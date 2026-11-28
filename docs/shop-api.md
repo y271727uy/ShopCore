@@ -8,35 +8,78 @@
 
 | 入口 | 当前提供的能力 |
 | --- | --- |
-| `api.preset.ShopPresets` | `horizontalQueue(...)`：配好默认行为的排队店铺 |
-| `api.component.menu` | `MenuSource` 菜单来源接口、`MenuListing` 手动定价单品 |
-| `api.component.menu.ShopcoreMenus` | 标签菜单注册、候选商品查询与匹配 |
-| `api.component.consumer` | `QueueConsumers` 顾客组配置、交互和归属接口 |
-| `api.component.order` | 订单周期与有效期、成功交付通知 |
-| `api.component.economic` | 价格查询、结账计算、货币操作及其公开数据类型 |
-| `api.shop` | 店铺定义、宿主、运行接口、状态快照与结算账户操作 |
+| `api.factory.ShopPresets` | `linearQueue(...)`：配好默认行为的排队店铺 |
+| `api.menu` | `MenuSource` 菜单来源接口、`MenuListing` 手动定价单品、`AcceptedItems` + `MenuSource.playerConfigured(...)` 玩家录入菜单 |
+| `api.menu.ShopcoreMenus` | 标签菜单注册、候选商品查询与匹配 |
+| `api.consumer` | `QueueConsumers` 顾客组配置、`ConsumerSource`/`ConsumerSources` 顾客来源、`ConsumerQueue`/`LinearQueue` 排队方式、交互和归属接口 |
+| `api.order` | 订单周期与有效期、成功交付通知 |
+| `api.order.delivery` | `FoodFreshness`：交付食物的新鲜度（新鲜/变质/腐败）与对应的交付加成 |
+| `api.economic` | 价格查询、结账计算、货币操作及其公开数据类型 |
+| `api.economic.tax` | `ShopcoreTax.calculate(gross, exempt)` 返回 `TaxQuote`：出货箱结算使用的累进税（≤1000 免税、≤5000 5%、以上 15%） |
+| `api.gameplay.sellingbin` | 出货箱市场：`SellingBinMarket` 查询物品市场价加成（总值与浮动/季节/虚拟库存/长期四层 `MarketPriceBonus`）、向市场记录场外销售；`event/SellingBinSoldEvent` 在每次出货箱结算后发出 |
+| `api.shop` | 店铺定义 `ShopDefinition`、方块宿主与注册（`ShopBlockEntity`、`ShopRegistrar` 等） |
+| `api.shop.runtime` | 运行接口 `ShopRuntime`/`ShopRuntimeHost`、`ShopcoreShops`、状态快照、反馈回调与结算账户操作 |
+| `api.shop.runtime.event` | 店铺事件（见下文“店铺事件”） |
+| `api.shop.opening` | 营业时间 `OpeningHours` |
+| `api.shop.daily` | 营业统计：`ShopDailies.today(level, shopId)` 返回 `ShopDailyStats`（今日各商品交付量、是否交付过腐败食物） |
+| `api.shop.ShopRegistrar` | 由 `ShopDefinition` 一次注册店铺方块、方块物品、方块实体类型和日报物品（`<名字>_daily`），不必自己写方块或物品类；注册的店铺可通过 `ShopRegistrar.allShops()` 取到，ShopCore 自己的店铺会自动进入创造模式标签页 |
+
+### 店铺事件
+
+所有店铺事件都继承 `ShopEvent`（提供 `shop()` 方块实体与 `shopId()` 定义 ID），在服务端线程、状态提交之后发到 Forge 总线，只用于观察，不可取消：
+
+| 事件 | 时机 |
+| --- | --- |
+| `ShopOpenedEvent` | 店铺实际开始营业（营业请求开着，且营业时间与开店规则允许）；营业时间开始时自动重新开店也会触发 |
+| `ShopClosedEvent` | 店铺停止营业，`reason()` 为 `PLAYER`（营业请求被关闭）、`AUTOMATIC`（仍请求营业但营业时间结束或开店规则不满足）或 `REMOVED`（营业中被拆除）；此时进行中的订单已取消 |
+| `ShopOrderCreatedEvent` | 生成新订单，带 `OrderSnapshot` |
+| `ShopOrderEndedEvent` | 进行中的订单结束，`status()` 为 `COMPLETED`、`EXPIRED` 或 `CANCELLED`；部分交付不触发（用 `ShopDeliveredEvent`） |
+| `ShopConsumerArrivedEvent` / `ShopConsumerDepartingEvent` | 顾客到店排队 / 开始离开，与 `ShopFeedback.arrived` / `departing` 同时触发 |
+| `ShopDeliveredEvent` | 玩家成功交付（已有） |
+
+开店和关店发生在店铺的运行检查上，所以点击开店后，事件会在下一次运行检查时触发，不是立即触发。
+
+### 出货箱市场
+
+出货箱是相对独立的玩法，公开入口按实现位置放在 `api.gameplay.sellingbin`。市场价按物品变动，出货箱产出、村民交易和农业日报共用同一个市场：
+
+- `SellingBinMarket.priceBonus(level, itemId)` / `breakdown(...)` / `priceBonuses(level)`：读取当前加成。一点加成等于出货箱产出区间的一档、村民交易价格的 10%。店铺可以据此让自己的定价跟随市场。
+- `SellingBinMarket.recordSale(level, itemId, count)`：把出货箱以外的销售（如店铺交付）记入市场，像出货箱销售一样压低价格。只有被“计入贸易平衡”的出货箱配方收购的物品才有市场，其他物品忽略；市场变化时会同步给客户端。
+- `SellingBinSoldEvent`：每个格子结算完成后在 Forge 总线发出，带配方、消耗的物品、批次、产出、绑定账户和扣税结果（未绑定时产出放回箱内、不扣税）。
+
+季节加价仍由配方 JSON 的 `season` 字段配置；贸易平衡倍率仍在 `config/shopcore/trade_balance_multiplier.txt`。
+
+### 日报与营业统计
+
+每家店铺的交付都会按定义 ID 自动记录（同一定义的所有实体店合计）。用 `ShopRegistrar` 注册的店铺会同时得到一份日报物品，使用固定模板：标题为“<店铺名>日报”，内容是今日最畅销商品（达到 8 件判为出货过多）、是否交付过腐败食物和一条闲讯。店铺名来自 `ShopDefinition.displayName()`，即翻译键 `shop.<命名空间>.<路径>`（如 `shop.shopcore.monster_canteen` →“怪物食堂”），新店只需补这一条翻译，不需要为日报写物品模型或代码；如果提供了 `models/item/<名字>_daily.json`，会优先使用自己的模型。
 
 预制入口返回普通 `ShopDefinition`，使用的就是同一组公开零件。自行组装也创建这个定义，再交给相同的运行入口。定义描述配置，每个宿主各自持有运行状态；共享定义不会共享订单、营业请求、账户或顾客名单。自定义 `MenuSource` 如果有可变状态，应自行保证它能被多个宿主调用。
 
-当前零件覆盖现有测试店铺的完整配置链路。`QueueConsumers` 明确选择 Easy NPC 人形顾客、横向队列和延迟自动点单；它还不是任意顾客后端或任意移动策略的通用接口。复杂菜单、需求池、自定义订单策略及其他顾客适配器仍需后续开放。当前没有新增 KubeJS 注册事件或脚本绑定。
+当前零件覆盖现有测试店铺的完整配置链路。`QueueConsumers` 由两个可替换的零件组成：`ConsumerSource` 决定顾客从哪里来（`ConsumerSources` 提供 Easy NPC 人形、原版村民、车万女仆等内置来源），`ConsumerQueue` 决定如何排队（目前只有 `LinearQueue`）；点单等待仍是延迟自动点单。`ConsumerQueue` 目前是标记接口，只支持内置实现，还不是任意移动策略的通用接口。复杂菜单、需求池、自定义订单策略及其他顾客适配器仍需后续开放。当前没有新增 KubeJS 注册事件或脚本绑定。
 
 ## 使用预制店铺
 
 现有示例见 `src/main/java/com/y271727uy/shopcore/text/TestShopBlockEntity.java`。核心配置：
 
 ```java
-ShopDefinition definition = ShopPresets.horizontalQueue(
+ShopDefinition definition = ShopPresets.linearQueue(
         ResourceLocation.fromNamespaceAndPath("example", "fruit_shop"),
         MenuSource.fixed(
                 new MenuListing("minecraft:apple", 4, 4),
-                new MenuListing("minecraft:sweet_berries", 3, 4)),
-        "ShopConsumers",
-        "example.delivery");
+                new MenuListing("minecraft:sweet_berries", 3, 4)));
 ```
 
 菜单项参数依次为物品或已配置菜单的引用、手动单价、每单最大数量。解析沿用原菜单候选解析器。该首批接口使用普通商品需求分类和单品订单。
 
-最后两个参数是顾客名单的存档键名，以及交付反馈翻译键的前缀。后者需要宿主提供与现有 `test.shopcore.delivery.*` 对应的翻译条目。定义 ID 标识配置/开店规则，不是实体店铺的唯一 ID；每家实体店仍创建自己的 UUID。
+预设已经接好标准队列、顾客来源、订单周期和共用的交付反馈翻译（`ShopDefinition.DEFAULT_DELIVERY_MESSAGES`）。需要调整时使用返回的定义的 `with...` 方法：`withConsumerSource`、`withQueue`、`withConsumerStorageKey`（顾客名单的存档键名）、`withDeliveryMessages`（自有翻译键前缀）、`withOpeningHours`、`withoutDebugDeliveryMessages`。也可以把第二个参数换成 `AcceptedItems`，使用玩家在店里录入菜单的默认菜单基础。定义 ID 标识配置/开店规则，不是实体店铺的唯一 ID；每家实体店仍创建自己的 UUID。
+
+不想自己写方块实体时，用 `ShopRegistrar` 一次注册方块、物品和方块实体类型：
+
+```java
+private static final ShopRegistrar SHOPS = new ShopRegistrar("example");
+public static final RegisteredShop FRUIT = SHOPS.shop("fruit_shop", definition);
+// 模组构造函数中：SHOPS.register(modBus);
+```
 
 方块实体继承公开的 `api.shop.ShopBlockEntity`，构造时传入定义。服务端 ticker 调用 `shopRuntime().tick(serverLevel)`；拆除时调用 `shopRuntime().removed(serverLevel)`。朝向通过覆盖 `shopFacing()` 提供。宿主基类负责存档和客户端状态同步，顾客交互、删除通知及孤立顾客恢复通过公开宿主合同接入现有事件。
 
@@ -82,22 +125,22 @@ API 版本为 `3.0.0`。旧经济、旧菜单包及无调用的兼容壳已经�
 
 | 旧接口 | 当前用法 |
 | --- | --- |
-| `api.economic.*` | `api.component.economic.*` |
+| `api.economic.*`（旧的平铺包） | `api.economic.checkout`、`api.economic.currency`、`api.economic.price` |
 | `PriceProvider`、`ShopcorePrices.getPrice()` | `ShopcorePrices.findPrice()` 返回 `Optional<PriceQuote>` |
 | `ShopcoreReputation` | 单品声望使用 `PriceQuote.reputationValue()`；结账声望使用 `CheckoutInput.finalReputation()` 或 `CheckoutResult.reputation()`；汇总由调用方遍历明确的物品/报价集合 |
 | `checkout(input, null)` | `ShopcoreCheckout.calculate(input)`，只计算面额与声望 |
 | `checkout(Price, quantity, multiplier)` | 用公开的 `CheckoutInput` 明确传入金额、声望、数量与系数 |
 | `CheckoutResult.currencyReward()` / `reputationReward()` | `currency()` / `reputation()` |
 | `ShopcoreCurrency.increase(account, ItemStack)` | `ShopcoreCurrency.settle(account, paymentStack)`；金额增减仍使用 `increase` / `decrease` / `adjust` |
-| `api.shop_menu.ShopcoreMenus` | `api.component.menu.ShopcoreMenus` |
+| `api.shop_menu.ShopcoreMenus` | `api.menu.ShopcoreMenus` |
 | `registerMenu(id, tag)`、`getMenu(id)` | `registerTag(id, tag)`、`findTag(id)`；查询返回标签的 `ResourceLocation`，不再返回内部菜单对象 |
 | `bindMenu(Object, id)`、`MenuProvider`、`MenuBinding` | 通过 `ShopDefinition` 的 `MenuSource` 提供商品，每个 `MenuListing.reference` 指向所需菜单；不再维护任意对象绑定表 |
 | `core.shop.blockentity.AbstractShopBlockEntity` | 继承公开 `api.shop.ShopBlockEntity`，或实现 `ShopRuntimeHost` 使用组合方式 |
 | 解绑时的 `UNINITIALIZED` 结果 | `NO_ACCOUNT_BOUND`，准确表示尚未绑定结算账户 |
-| `core` 下的顾客交互/归属兼容接口 | 使用 `api.component.consumer` 中的同名接口 |
+| `core` 下的顾客交互/归属兼容接口 | 使用 `api.consumer` 中的同名接口 |
 | `TestShopCustomerInteraction` 事件转发壳 | 实现公开顾客交互接口，由已有 `ConsumerInteractionEvents` 统一派发 |
 
-`CheckoutInput`、`CheckoutResult`、`CurrencyDenomination`、`CurrencyPayout`、`CurrencyStackFactory` 和 `CurrencyOperationResult` 也已从 `core.economic` 移到 `api.component.economic`。核心结算引擎与 SDM 适配器直接使用这些公开合同，不再额外维护一份内部同名数据类型。
+`CheckoutInput`、`CheckoutResult`、`CurrencyDenomination`、`CurrencyPayout`、`CurrencyStackFactory` 和 `CurrencyOperationResult` 也已从 `core.economic` 移到 `api.economic`。核心结算引擎与 SDM 适配器直接使用这些公开合同，不再额外维护一份内部同名数据类型。
 
 价格 Tooltip、订单价格选择、订单结算和出货箱货币操作已经使用新入口。结账结果的物品堆在写入与读取时复制，面额顺序与付款明细列表不可由外部调用方修改。
 

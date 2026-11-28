@@ -3,7 +3,8 @@ package com.y271727uy.shopcore.all;
 import com.y271727uy.shopcore.ShopcoreMod;
 import com.y271727uy.shopcore.item.GlowingItem;
 import com.y271727uy.shopcore.item.AgricultureDailyItem;
-import com.y271727uy.shopcore.item.TestShopDailyItem;
+import com.y271727uy.shopcore.core.shop.daily.ShopDailyItem;
+import com.y271727uy.shopcore.text.TestShopBlockEntity;
 import com.y271727uy.shopcore.item.card.BankCardItem;
 import com.y271727uy.shopcore.item.card.PremiumBankCardItem;
 import net.minecraft.world.item.Item;
@@ -43,7 +44,8 @@ public class ModItem {
 			.register("agriculture_daily", () -> new AgricultureDailyItem(new Item.Properties().stacksTo(1)));
 
 	public static final RegistryObject<Item> TEST_SHOP_DAILY = ITEMS
-			.register("test_shop_daily", () -> new TestShopDailyItem(new Item.Properties().stacksTo(1)));
+			.register("test_shop_daily", () -> new ShopDailyItem(new Item.Properties().stacksTo(1),
+					TestShopBlockEntity.SHOP_ID, TestShopBlockEntity.DEFINITION::displayName));
 
 
 	public static void register(IEventBus eventBus) {

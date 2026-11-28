@@ -3,11 +3,13 @@ package com.y271727uy.shopcore.block.entity;
 import com.y271727uy.shopcore.all.ModBlockEntities;
 import com.y271727uy.shopcore.all.ModMenus;
 import com.y271727uy.shopcore.block.SellingBinBlock;
-import com.y271727uy.shopcore.api.component.economic.ShopcoreCurrency;
+import com.y271727uy.shopcore.api.economic.currency.ShopcoreCurrency;
 import com.y271727uy.shopcore.client.menu.SellingBinMenu;
-import com.y271727uy.shopcore.api.component.economic.CurrencyDenomination;
-import com.y271727uy.shopcore.api.component.economic.CurrencyOperationResult;
-import com.y271727uy.shopcore.core.economic.tax.Tax;
+import com.y271727uy.shopcore.api.economic.currency.CurrencyDenomination;
+import com.y271727uy.shopcore.api.economic.currency.CurrencyOperationResult;
+import com.y271727uy.shopcore.api.economic.tax.ShopcoreTax;
+import com.y271727uy.shopcore.api.economic.tax.TaxQuote;
+import com.y271727uy.shopcore.api.gameplay.sellingbin.event.SellingBinSoldEvent;
 import com.y271727uy.shopcore.event.SellingBinEvents;
 import com.y271727uy.shopcore.gameplay.sellingbin.SellingBinGroupManager;
 import com.y271727uy.shopcore.recipe.SellingBinRecipe;
@@ -23,6 +25,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -551,13 +554,15 @@ public class SellingBinBlockEntity extends BlockEntity implements MenuProvider {
                 out.setCount(totalOut);
 
                 if (boundPlayerUuid != null) {
-                    if (!depositBoundRevenue(level, out)) {
+                    TaxQuote tax = depositBoundRevenue(level, out);
+                    if (tax == null) {
                         continue;
                     }
 
                     inventoryChanged = true;
                     itemHandler.extractItem(p.slot(), requiredItems, false);
                     marketChanged |= SellingBinGroupManager.recordSale(serverLevel, p.recipe(), soldStack, toSell);
+                    postSold(serverLevel, p.recipe(), soldStack, requiredItems, toSell, out, boundPlayerUuid, tax);
                     continue;
                 }
 
@@ -565,6 +570,7 @@ public class SellingBinBlockEntity extends BlockEntity implements MenuProvider {
                 inventoryChanged = true;
                 itemHandler.extractItem(p.slot(), requiredItems, false);
                 marketChanged |= SellingBinGroupManager.recordSale(serverLevel, p.recipe(), soldStack, toSell);
+                postSold(serverLevel, p.recipe(), soldStack, requiredItems, toSell, out, null, null);
 
                 var remaining = out;
                 for (int i = 0; i < slots; i++) {
@@ -588,28 +594,38 @@ public class SellingBinBlockEntity extends BlockEntity implements MenuProvider {
         }
     }
 
-    private boolean depositBoundRevenue(Level level, ItemStack outputStack) {
+    private void postSold(ServerLevel level, SellingBinRecipe recipe, ItemStack soldStack, int consumed, int batches,
+                          ItemStack output, @Nullable UUID account, @Nullable TaxQuote tax) {
+        ItemStack sold = soldStack.copy();
+        sold.setCount(consumed);
+        MinecraftForge.EVENT_BUS.post(new SellingBinSoldEvent(level, worldPosition, recipe.getId(), sold, batches,
+                output, account, tax));
+    }
+
+    /** Deposits the output's value to the bound account; the tax withheld, or {@code null} if nothing was paid. */
+    @Nullable
+    private TaxQuote depositBoundRevenue(Level level, ItemStack outputStack) {
         if (!(level instanceof net.minecraft.server.level.ServerLevel serverLevel)) {
-            return false;
+            return null;
         }
         if (boundPlayerUuid == null) {
-            return false;
+            return null;
         }
 
         var denomination = CurrencyDenomination.fromItemStack(outputStack);
         if (denomination.isEmpty()) {
-            return false;
+            return null;
         }
 
         long grossAmount = denomination.get().totalValue(outputStack.getCount());
         if (grossAmount <= 0L) {
-            return false;
+            return null;
         }
 
-        Tax.TaxResult taxResult = Tax.calculate(grossAmount, boundTaxExempt);
+        TaxQuote taxResult = ShopcoreTax.calculate(grossAmount, boundTaxExempt);
         long netAmount = taxResult.netAmount();
         if (netAmount <= 0L) {
-            return false;
+            return null;
         }
 
         Player onlinePlayer = serverLevel.getServer().getPlayerList().getPlayer(boundPlayerUuid);
@@ -633,7 +649,7 @@ public class SellingBinBlockEntity extends BlockEntity implements MenuProvider {
             );
         }
 
-        return success;
+        return success ? taxResult : null;
     }
 
     @Override
