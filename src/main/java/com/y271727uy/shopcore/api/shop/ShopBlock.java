@@ -1,8 +1,14 @@
 package com.y271727uy.shopcore.api.shop;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -17,6 +23,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.phys.BlockHitResult;
 
 import javax.annotation.Nullable;
 
@@ -24,8 +31,13 @@ import javax.annotation.Nullable;
  * Public base block for shops whose block entity is a {@link ShopRuntimeHost} (usually a {@link ShopBlockEntity}).
  * <p>
  * Provides what every shop block needs: a horizontal {@link #FACING} that faces the placing player and
- * follows rotation/mirroring, a server ticker that drives the runtime, and runtime cleanup when the block is
- * removed so consumers leave immediately. Subclasses only create their block entity and add interactions.
+ * follows rotation/mirroring, a server ticker that drives the runtime, runtime cleanup when the block is
+ * removed so consumers leave immediately, and the standard counter interaction:
+ * <ul>
+ *     <li>right-click: opens the menu screen (player-configured menus) and shows the status in the action bar;</li>
+ *     <li>sneak + right-click: opens or closes the shop ({@link ShopcoreShops#toggleOpen}).</li>
+ * </ul>
+ * Subclasses only create their block entity; override {@link #use} for different interactions.
  * Subclasses adding block state properties must call {@code super.createBlockStateDefinition}.
  */
 public abstract class ShopBlock extends BaseEntityBlock {
@@ -80,6 +92,43 @@ public abstract class ShopBlock extends BaseEntityBlock {
                 host.shopRuntime().tick(serverLevel);
             }
         };
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand,
+                                 BlockHitResult hit) {
+        if (hand != InteractionHand.MAIN_HAND) {
+            return InteractionResult.PASS;
+        }
+        if (level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        if (!(blockEntity instanceof ShopRuntimeHost host) || !(player instanceof ServerPlayer serverPlayer)) {
+            return InteractionResult.PASS;
+        }
+        if (player.isShiftKeyDown()) {
+            ShopcoreShops.toggleOpen(serverPlayer, blockEntity);
+        } else {
+            ShopcoreShops.openMenuConfig(serverPlayer, blockEntity, menuTitle(state));
+            serverPlayer.displayClientMessage(statusText(state, host.shopRuntime().status()), true);
+        }
+        return InteractionResult.CONSUME;
+    }
+
+    /** Title of the menu screen: "{block name}菜单" by default. */
+    protected Component menuTitle(BlockState state) {
+        return Component.translatable("container.shopcore.shop_menu", getName());
+    }
+
+    /** Action-bar status: "{block name}：营业中 ｜ 顾客 N ｜ 进行中订单 N" by default. */
+    protected Component statusText(BlockState state, ShopStatus status) {
+        String stateKey = status.open() ? "message.shopcore.shop.opened"
+                : status.openRequested() ? "message.shopcore.shop.outside_hours"
+                : "message.shopcore.shop.closed";
+        return Component.translatable("message.shopcore.shop.status", getName(), Component.translatable(stateKey),
+                status.consumers(), status.activeOrders()).withStyle(ChatFormatting.GRAY);
     }
 
     @SuppressWarnings("deprecation")

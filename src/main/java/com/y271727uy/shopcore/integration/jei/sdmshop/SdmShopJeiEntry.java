@@ -69,7 +69,7 @@ public record SdmShopJeiEntry(ItemStack itemStack, Price price, int quantity, St
                 .or(() -> SdmShopDataBridge.extractBooleanValue(entry, "isSell", "sell"))
                 .orElse(false);
         String currency = SdmShopDataBridge.extractCurrencyValue(nestedEntry);
-        if (currency.equals(SdmShopDataBridge.DEFAULT_CURRENCY)) {
+        if (currency.equals(SdmShopDataBridge.defaultCurrency())) {
             currency = SdmShopDataBridge.extractCurrencyValue(entry);
         }
         String lockReason = locked

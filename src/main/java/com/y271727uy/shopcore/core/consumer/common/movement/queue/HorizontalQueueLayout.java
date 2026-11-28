@@ -1,5 +1,6 @@
 package com.y271727uy.shopcore.core.consumer.common.movement.queue;
 
+import com.y271727uy.shopcore.api.component.consumer.LinearQueue;
 import com.y271727uy.shopcore.core.consumer.common.ConsumerActor;
 import com.y271727uy.shopcore.core.consumer.common.layout.ConsumerLayoutTransform;
 import net.minecraft.core.BlockPos;
@@ -10,7 +11,9 @@ import java.util.Objects;
 
 /**
  * Geometry of a {@link HorizontalQueueMovement} line, in shop-local coordinates
- * (see {@link ConsumerLayoutTransform}; +x runs along the line, z is the line's depth).
+ * (see {@link ConsumerLayoutTransform}; +x runs along the line, +z points away from the shop's front).
+ * The shop block occupies local x/z 0..1, so the default {@code lineZ} of 1.5 is the middle of the row of
+ * blocks directly behind the counter.
  * <p>
  * Consumers spawn at {@code spawnX}, walk toward decreasing x, stand at the service positions
  * {@code serviceStartX, serviceStartX + 1, ...}, queue behind them every {@code queueSpacing} blocks,
@@ -31,16 +34,6 @@ public record HorizontalQueueLayout(
         double moveSpeed,
         double arrivalDistance
 ) {
-    /** The values the test shop has always used. */
-    public static final int DEFAULT_SERVICE_SLOTS = 1;
-    public static final double DEFAULT_SPAWN_X = 8.0D;
-    public static final double DEFAULT_SERVICE_START_X = 0.5D;
-    public static final double DEFAULT_EXIT_X = -10.0D;
-    public static final double DEFAULT_LINE_Z = 0.5D;
-    public static final double DEFAULT_QUEUE_SPACING = 1.0D;
-    public static final double DEFAULT_MOVE_SPEED = 1.0D;
-    public static final double DEFAULT_ARRIVAL_DISTANCE = 0.08D;
-
     public HorizontalQueueLayout {
         Objects.requireNonNull(transform, "transform");
         Objects.requireNonNull(serviceFacing, "serviceFacing");
@@ -59,11 +52,16 @@ public record HorizontalQueueLayout(
         requirePositive(arrivalDistance, "arrivalDistance");
     }
 
-    /** Default line in front of a shop at {@code origin} facing {@code facing}. */
-    public static HorizontalQueueLayout standard(BlockPos origin, Direction facing) {
+    /** The line a shop configured with {@code queue}, for a shop at {@code origin} facing {@code facing}. */
+    public static HorizontalQueueLayout of(BlockPos origin, Direction facing, LinearQueue queue) {
         return new HorizontalQueueLayout(new ConsumerLayoutTransform(origin, facing), facing,
-                DEFAULT_SERVICE_SLOTS, DEFAULT_SPAWN_X, DEFAULT_SERVICE_START_X, DEFAULT_EXIT_X, DEFAULT_LINE_Z,
-                DEFAULT_QUEUE_SPACING, DEFAULT_MOVE_SPEED, DEFAULT_ARRIVAL_DISTANCE);
+                queue.serviceSlots(), queue.spawnX(), queue.serviceStartX(), queue.exitX(), queue.lineZ(),
+                queue.queueSpacing(), queue.moveSpeed(), queue.arrivalDistance());
+    }
+
+    /** The test shop's line ({@link LinearQueue#standard()}). */
+    public static HorizontalQueueLayout standard(BlockPos origin, Direction facing) {
+        return of(origin, facing, LinearQueue.standard());
     }
 
     public Vec3 toLocal(ConsumerActor actor) {

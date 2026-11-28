@@ -11,4 +11,14 @@ public interface MenuSource {
         List<MenuListing> copy = List.of(listings);
         return () -> copy;
     }
+
+    /** A menu the player records in game, limited to what the consumers accept. See {@link PlayerConfiguredMenu}. */
+    static MenuSource playerConfigured(AcceptedItems accepted, int maxPerOrder) {
+        return new PlayerConfiguredMenu(accepted, maxPerOrder);
+    }
+
+    /** The default shop menu: player-recorded, up to {@link PlayerConfiguredMenu#DEFAULT_MAX_PER_ORDER} per item. */
+    static MenuSource playerConfigured(AcceptedItems accepted) {
+        return playerConfigured(accepted, PlayerConfiguredMenu.DEFAULT_MAX_PER_ORDER);
+    }
 }

@@ -7,7 +7,6 @@ import com.y271727uy.shopcore.core.consumer.common.ConsumerMemory;
 import com.y271727uy.shopcore.core.consumer.common.ConsumerNavigator;
 import com.y271727uy.shopcore.core.consumer.common.layout.ConsumerLayoutRole;
 import com.y271727uy.shopcore.core.consumer.common.layout.ConsumerLayoutSlot;
-import com.y271727uy.shopcore.core.consumer.common.layout.ConsumerLayoutTransform;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
 

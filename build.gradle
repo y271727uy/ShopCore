@@ -242,6 +242,8 @@ dependencies {
     modImplementation("maven.modrinth:serene-seasons:YXTfAkOf")
     modImplementation("curse.maven:ftb-teams-forge-404468:7499810")
 
+    modImplementation("maven.modrinth:ldlib:NzNZILgs")
+
     modImplementation("maven.modrinth:kotlin-for-forge:Zsh14XeQ")
     modImplementation("modernfix:modernfix-forge-5.27.93-mc1.20.1")
 

@@ -2,6 +2,7 @@ package com.y271727uy.shopcore.all;
 
 import com.y271727uy.shopcore.ShopcoreMod;
 import com.y271727uy.shopcore.client.menu.SellingBinMenu;
+import com.y271727uy.shopcore.core.menu.config.ShopMenuConfigMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
@@ -19,6 +20,10 @@ public final class ModMenus {
     public static final RegistryObject<MenuType<SellingBinMenu>> SELLING_BIN = MENUS.register(
             "selling_bin",
             () -> IForgeMenuType.create(ModMenus::createSellingBinMenu)
+    );
+    public static final RegistryObject<MenuType<ShopMenuConfigMenu>> SHOP_MENU_CONFIG = MENUS.register(
+            "shop_menu_config",
+            () -> IForgeMenuType.create(ShopMenuConfigMenu::new)
     );
 
     private ModMenus() {

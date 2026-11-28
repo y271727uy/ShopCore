@@ -12,6 +12,9 @@ import net.minecraftforge.fml.ModList;
  * 新增集成时在此添加一个常量即可。
  */
 public enum ModIntegration {
+    LIST("list"),
+    EASY_NPC("easy_npc"),
+    TOUHOU_LITTLE_MAID("touhou_little_maid"),
     SERENE_SEASONS("sereneseasons"),
     FARMERS_TALES("farmerstales");
 

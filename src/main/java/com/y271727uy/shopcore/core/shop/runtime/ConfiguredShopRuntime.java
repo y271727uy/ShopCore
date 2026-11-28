@@ -1,22 +1,25 @@
 package com.y271727uy.shopcore.core.shop.runtime;
 
+import com.y271727uy.shopcore.api.component.economic.ShopcorePrices;
+import com.y271727uy.shopcore.api.component.menu.PlayerConfiguredMenu;
 import com.y271727uy.shopcore.api.component.order.DeliveryReceipt;
 import com.y271727uy.shopcore.api.shop.ShopAccountBindingResult;
 import com.y271727uy.shopcore.api.shop.ShopDefinition;
+import com.y271727uy.shopcore.api.shop.OpeningHours;
 import com.y271727uy.shopcore.api.shop.ShopFeedback;
 import com.y271727uy.shopcore.api.shop.ShopRuntime;
 import com.y271727uy.shopcore.api.shop.ShopSnapshot;
 import com.y271727uy.shopcore.api.shop.ShopStatus;
 import com.y271727uy.shopcore.api.shop.event.ShopDeliveredEvent;
 import com.y271727uy.shopcore.core.consumer.common.entity.EntityConsumerActor;
+import com.y271727uy.shopcore.core.consumer.common.entity.EntityConsumerPopulation;
 import com.y271727uy.shopcore.core.consumer.common.entity.EntityPersistentConsumerMemory;
 import com.y271727uy.shopcore.core.consumer.common.entity.ManualMobConsumerNavigator;
 import com.y271727uy.shopcore.core.consumer.common.entity.OverheadConsumerLifecycle;
-import com.y271727uy.shopcore.core.consumer.common.movement.ConsumerMovements;
+import com.y271727uy.shopcore.core.factory.ShopFactories;
 import com.y271727uy.shopcore.core.consumer.common.runtime.ConsumerOrder;
 import com.y271727uy.shopcore.core.consumer.common.runtime.ConsumerPopulation;
 import com.y271727uy.shopcore.core.consumer.common.runtime.ShopConsumerRuntime;
-import com.y271727uy.shopcore.core.consumer.easynpc.EasyNpcHumanoidConsumers;
 import com.y271727uy.shopcore.core.market.demand.DemandCategoryKey;
 import com.y271727uy.shopcore.core.market.demand.OrderComplexity;
 import com.y271727uy.shopcore.core.menu.ListingMenuEntry;
@@ -36,8 +39,16 @@ import com.y271727uy.shopcore.core.order.lifecycle.OrderStateChange;
 import com.y271727uy.shopcore.core.shop.instance.ShopInstance;
 import com.y271727uy.shopcore.core.shop.opening.ShopOpeningRuleSet;
 import com.y271727uy.shopcore.core.shop.opening.rule.MinListingCountRule;
+import com.y271727uy.shopcore.core.shop.policy.OperatingPolicyContext;
+import com.y271727uy.shopcore.core.shop.policy.OperatingPolicyEvaluator;
+import com.y271727uy.shopcore.core.shop.policy.OperatingPolicyKey;
 import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.ContainerHelper;
+import net.minecraftforge.registries.ForgeRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import com.y271727uy.shopcore.api.component.order.DeliveryResult;
 import com.y271727uy.shopcore.api.component.order.OrderSnapshot;
 import com.y271727uy.shopcore.core.order.interaction.OrderApiSnapshots;
@@ -49,6 +60,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.MinecraftForge;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -60,6 +73,7 @@ import java.util.stream.Collectors;
 /** Internal assembly behind both public presets and public component configuration. */
 public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntimeHolder {
     private static final String RUNTIME_TAG = "ShopRuntime";
+    private static final String RECORDED_MENU_TAG = "RecordedMenu";
     private final BlockEntity host;
     private final ShopDefinition definition;
     private final Supplier<Direction> facing;
@@ -74,6 +88,12 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
     private ShopMenuSnapshot menu;
     private ShopOrderBook orders;
     private boolean openRequested;
+    /**
+     * Player-recorded menu items (one per record slot); used only with a PlayerConfiguredMenu.
+     * Created lazily so shops with fixed menus never touch ItemStack (registries) during construction.
+     */
+    private NonNullList<ItemStack> recordedMenu;
+    private boolean recordedMenuDirty = true;
     private ShopRuntimeTickResult lastTickResult;
 
     public ConfiguredShopRuntime(BlockEntity host, ShopDefinition definition, Supplier<Direction> facing,
@@ -97,7 +117,8 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
                     public void departing(EntityConsumerActor actor) { feedback.departing(actor.entity()); }
                 }, host::setChanged);
         delivery = new HeldItemDeliveryInteraction(this, memory, this::initialize, this::changedAndSync,
-                CustomerOrderPresentation.OVERHEAD, new DeliveryMessages(definition.deliveryMessagePrefix()),
+                CustomerOrderPresentation.OVERHEAD, definition.debugDeliveryMessages()
+                        ? new DeliveryMessages(definition.deliveryMessagePrefix()) : result -> Component.empty(),
                 (player, receipt) -> {
                     var apiReceipt = new DeliveryReceipt(receipt.inputBefore(), receipt.deliveredCount());
                     feedback.delivered(player, apiReceipt);
@@ -111,7 +132,7 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
                     public void tickRuntime(ServerLevel level) { updateRuntime(level); }
                     public void tickComponents(ServerLevel level) {
                         consumers.tick(population(level), ConsumerOrder.activeOrders(orders), shop != null && shop.isOpen(),
-                                ConsumerMovements.horizontalQueue(host.getBlockPos(), facing.get()),
+                                ShopFactories.movement(definition.consumers().queue(), host.getBlockPos(), facing.get()),
                                 level.getGameTime(), ConfiguredShopRuntime.this::changedAndSync);
                     }
                     public void cancelActiveOrders() {
@@ -127,11 +148,22 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
     }
 
     private ConsumerPopulation<EntityConsumerActor> population(ServerLevel level) {
-        return EasyNpcHumanoidConsumers.population(level, host.getBlockPos(), memory);
+        return EntityConsumerPopulation.of(level, host.getBlockPos(), memory, definition.consumers().source());
     }
 
     private void initialize() {
         ShopRuntimePersistence.initializeIfMissing(this, host.getBlockPos());
+        OperatingPolicyKey hours = operatingPolicy(definition.openingHours());
+        if (!shop.operatingPolicy().equals(hours)) {
+            shop = shop.withOperatingPolicy(hours);
+        }
+        if (definition.menu() instanceof PlayerConfiguredMenu configured) {
+            if (recordedMenuDirty) {
+                recordedMenuDirty = false;
+                menu = menu.withEntries(effectiveMenu(configured));
+            }
+            return;
+        }
         // Preserve the existing shop's empty-menu fallback, including old saves.
         if (menu.isEmpty()) {
             var entries = new ArrayList<ShopMenuEntry>();
@@ -146,15 +178,62 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
         }
     }
 
+    /** Recorded items the consumers accept and that have a global price, once per item, AUTO-priced. */
+    private List<ShopMenuEntry> effectiveMenu(PlayerConfiguredMenu configured) {
+        var entries = new ArrayList<ShopMenuEntry>();
+        Set<ResourceLocation> seen = new HashSet<>();
+        NonNullList<ItemStack> records = records();
+        for (int slot = 0; slot < records.size(); slot++) {
+            ItemStack stack = records.get(slot);
+            if (stack.isEmpty() || !configured.accepted().accepts(stack)
+                    || ShopcorePrices.findPrice(stack).map(quote -> quote.totalValue() <= 0).orElse(true)) {
+                continue;
+            }
+            ResourceLocation itemId = ForgeRegistries.ITEMS.getKey(stack.getItem());
+            if (itemId == null || !seen.add(itemId)) {
+                continue;
+            }
+            entries.add(ListingMenuEntry.of(ShopListing.auto(slot, itemId.toString(),
+                    DemandCategoryKey.BASIC_GOODS, OrderComplexity.SINGLE_ITEM,
+                    configured.maxPerOrder(), ShopListing.UNKNOWN_STOCK)));
+        }
+        return entries;
+    }
+
+    private NonNullList<ItemStack> records() {
+        if (recordedMenu == null) {
+            recordedMenu = NonNullList.withSize(PlayerConfiguredMenu.SLOTS, ItemStack.EMPTY);
+        }
+        return recordedMenu;
+    }
+
     private void updateRuntime(ServerLevel level) {
         boolean missing = shop == null || menu == null || orders == null;
         initialize();
+        boolean wasOpen = shop.isOpen();
         lastTickResult = bridge.tick(this, new ShopBlockRuntimeBridge.ShopBlockRuntimeTickInput(
                 demandPools, openingRules, Optional.of(CustomerProfiles.COMMON), Optional.empty(),
                 FixedIntervalOrderGenerationSchedule.every(definition.orders().generationIntervalTicks()),
                 Map.of(), true, 0.0D, level.getDayTime(), level.getGameTime(),
                 definition.orders().lifetimeTicks(), level.random));
-        if (missing) changedAndSync();
+        if (wasOpen && !shop.isOpen() && openRequested) {
+            // Closed by the opening hours while the player still wants business: same cleanup as a manual close.
+            // The open request stays on, so the shop reopens when its hours begin again.
+            var result = OrderBookLifecycleService.cancelActive(shop, orders);
+            OrderLifecycleCommit.apply(this, result.shop(), result.orderBook());
+            consumers.close(population(level));
+            changedAndSync();
+        } else if (missing) {
+            changedAndSync();
+        }
+    }
+
+    private static OperatingPolicyKey operatingPolicy(OpeningHours hours) {
+        return switch (hours) {
+            case ALL_DAY -> OperatingPolicyKey.MANUAL;
+            case DAY -> OperatingPolicyKey.DAY_OPEN;
+            case NIGHT -> OperatingPolicyKey.NIGHT_OPEN;
+        };
     }
 
     private void changedAndSync() {
@@ -220,7 +299,57 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
         return ShopAccountBindingResult.UNBOUND;
     }
     @Override
+    public boolean playerConfiguredMenu() {
+        return definition.menu() instanceof PlayerConfiguredMenu;
+    }
+
+    @Override
+    public List<ItemStack> recordedMenu() {
+        return playerConfiguredMenu() ? records().stream().map(ItemStack::copy).toList() : List.of();
+    }
+
+    @Override
+    public void setRecordedMenu(List<ItemStack> items) {
+        Objects.requireNonNull(items, "items");
+        if (!playerConfiguredMenu()) {
+            throw new UnsupportedOperationException("This shop's menu is not player-configured");
+        }
+        NonNullList<ItemStack> records = records();
+        for (int slot = 0; slot < records.size(); slot++) {
+            ItemStack stack = slot < items.size() ? items.get(slot) : ItemStack.EMPTY;
+            records.set(slot, stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1));
+        }
+        recordedMenuDirty = true;
+        initialize();
+        changedAndSync();
+    }
+
+    @Override
+    public boolean withinOpeningHours() {
+        var level = host.getLevel();
+        if (level == null) {
+            return true;
+        }
+        return OperatingPolicyEvaluator.evaluate(new OperatingPolicyContext(
+                operatingPolicy(definition.openingHours()), Math.max(0L, level.getDayTime()), true)).shouldOpen();
+    }
+
+    @Override
+    public boolean hasValidMenu() {
+        initialize();
+        return !menu.isEmpty();
+    }
+
+    @Override
     public void load(CompoundTag tag) {
+        if (playerConfiguredMenu() && tag.contains(RECORDED_MENU_TAG)) {
+            NonNullList<ItemStack> records = records();
+            for (int slot = 0; slot < records.size(); slot++) {
+                records.set(slot, ItemStack.EMPTY);
+            }
+            ContainerHelper.loadAllItems(tag.getCompound(RECORDED_MENU_TAG), records);
+        }
+        recordedMenuDirty = true;
         handleUpdateTag(tag);
         consumers.load(tag, definition.consumers().storageKey());
         lifecycle.requestRuntimeTick();
@@ -228,6 +357,9 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
     @Override
     public void save(CompoundTag tag) {
         tag.merge(updateTag());
+        if (playerConfiguredMenu()) {
+            tag.put(RECORDED_MENU_TAG, ContainerHelper.saveAllItems(new CompoundTag(), records(), false));
+        }
         consumers.save(tag, definition.consumers().storageKey());
     }
     @Override

@@ -4,7 +4,6 @@ import com.y271727uy.shopcore.api.component.economic.CurrencyDenomination;
 import com.y271727uy.shopcore.api.component.economic.CurrencyStackFactory;
 import com.mojang.logging.LogUtils;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
 import org.slf4j.Logger;
@@ -12,13 +11,13 @@ import org.slf4j.Logger;
 import java.util.Objects;
 
 /**
- * Default mapping from logical currency denominations to real list:* currency items.
+ * Default mapping from logical currency denominations to the active currency items
+ * ({@code list:*} with List installed, otherwise ShopCore's own {@code shopcore:*}).
  */
 public final class DefaultCurrencyStackFactory implements CurrencyStackFactory {
     public static final DefaultCurrencyStackFactory INSTANCE = new DefaultCurrencyStackFactory();
 
     private static final Logger LOGGER = LogUtils.getLogger();
-    private static final String LIST_NAMESPACE = "list";
 
     private DefaultCurrencyStackFactory() {
     }
@@ -30,14 +29,14 @@ public final class DefaultCurrencyStackFactory implements CurrencyStackFactory {
             throw new IllegalArgumentException("amount must be at least 1");
         }
 
-        ResourceLocation itemId = ResourceLocation.fromNamespaceAndPath(LIST_NAMESPACE, denomination.itemPath());
-        Item item = ForgeRegistries.ITEMS.getValue(itemId);
-        if (item == null) {
+        ResourceLocation itemId = denomination.itemId();
+        // The item registry is defaulted: getValue returns AIR, not null, for unknown ids.
+        if (!ForgeRegistries.ITEMS.containsKey(itemId)) {
             LOGGER.warn("Missing currency item for denomination {} at id {}", denomination, itemId);
             return ItemStack.EMPTY;
         }
 
-        return new ItemStack(item, amount);
+        return new ItemStack(ForgeRegistries.ITEMS.getValue(itemId), amount);
     }
 }
 

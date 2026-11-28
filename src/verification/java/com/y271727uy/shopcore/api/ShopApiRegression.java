@@ -175,8 +175,8 @@ public final class ShopApiRegression {
         MenuListing[] supplied = {new MenuListing("minecraft:apple", 4, 4)};
         MenuSource menu = MenuSource.fixed(supplied);
         supplied[0] = new MenuListing("minecraft:potato", 2, 4);
-        var definition = ShopPresets.horizontalQueue(ResourceLocation.fromNamespaceAndPath("shopcore", "api_regression"),
-                menu, "TestConsumers", "test.shopcore.delivery");
+        var definition = ShopPresets.linearQueue(ResourceLocation.fromNamespaceAndPath("shopcore", "api_regression"), menu)
+                .withConsumerStorageKey("TestConsumers").withDeliveryMessages("test.shopcore.delivery");
         Host first = new Host(definition);
         Host second = new Host(definition);
         check(ShopcoreShops.isShop(first), "public host is discoverable without the old internal base class");

@@ -3,11 +3,14 @@ package com.y271727uy.shopcore;
 import com.mojang.logging.LogUtils;
 import com.y271727uy.shopcore.all.ModBlock;
 import com.y271727uy.shopcore.all.ModBlockEntities;
+import com.y271727uy.shopcore.all.ModCreativeTab;
+import com.y271727uy.shopcore.all.ModCurrencyItem;
 import com.y271727uy.shopcore.all.ModItem;
 import com.y271727uy.shopcore.all.ModMenus;
 import com.y271727uy.shopcore.all.ModRecipes;
 import com.y271727uy.shopcore.core.economic.bootstrap.ShopcoreEconomicBootstrap;
 import com.y271727uy.shopcore.gameplay.sellingbin.TradeBalanceMultiplierConfig;
+import com.y271727uy.shopcore.gameplay.shop.monstercanteen.MonsterCanteenRegistry;
 import com.y271727uy.shopcore.network.ModMessages;
 import com.y271727uy.shopcore.core.menu.MenuCatalog;
 import com.y271727uy.shopcore.core.capability.BlockBindingHooks;
@@ -35,9 +38,12 @@ public class ShopcoreMod {
         ModBlockEntities.register(modEventBus);
         BlockBindingHooks.register(modEventBus);
         ModItem.register(modEventBus);
+        ModCurrencyItem.register(modEventBus);
+        ModCreativeTab.register(modEventBus);
         ModMenus.register(modEventBus);
         ModRecipes.register(modEventBus);
         TestShopRegistry.register(modEventBus);
+        MonsterCanteenRegistry.register(modEventBus);
         ModMessages.register();
         MinecraftForge.EVENT_BUS.register(this);
     }

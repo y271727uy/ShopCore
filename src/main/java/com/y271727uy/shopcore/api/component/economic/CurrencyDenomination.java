@@ -1,5 +1,6 @@
 package com.y271727uy.shopcore.api.component.economic;
 
+import com.y271727uy.shopcore.integration.list.ListCurrencyCompat;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -39,6 +40,14 @@ public enum CurrencyDenomination {
         return itemPath;
     }
 
+    /**
+     * Id of this denomination's item in the current game: {@code list:<path>} when List is installed,
+     * otherwise ShopCore's own {@code shopcore:<path>}.
+     */
+    public ResourceLocation itemId() {
+        return ResourceLocation.fromNamespaceAndPath(ListCurrencyCompat.activeNamespace(), itemPath);
+    }
+
     @SuppressWarnings("unused")
     public long totalValue(int amount) {
         return value * (long) amount;
@@ -53,9 +62,10 @@ public enum CurrencyDenomination {
         return fromItemId(ForgeRegistries.ITEMS.getKey(stack.getItem()));
     }
 
+    /** Recognizes both {@code list:<path>} and {@code shopcore:<path>}; only one of them exists per game. */
     @SuppressWarnings("unused")
     public static Optional<CurrencyDenomination> fromItemId(ResourceLocation itemId) {
-        if (itemId == null || !"list".equals(itemId.getNamespace())) {
+        if (itemId == null || !ListCurrencyCompat.isCurrencyNamespace(itemId.getNamespace())) {
             return Optional.empty();
         }
 

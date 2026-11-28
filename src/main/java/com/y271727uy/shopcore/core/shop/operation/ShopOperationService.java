@@ -41,6 +41,23 @@ public class ShopOperationService {
             );
         }
 
+        // Opening hours end: close before any other check, so a full order book cannot keep the shop open.
+        OperatingPolicyDecision hoursDecision = OperatingPolicyEvaluator.evaluate(new OperatingPolicyContext(
+                context.shop().operatingPolicy(),
+                context.dayTime(),
+                context.openRequested()
+        ));
+        if (!hoursDecision.shouldOpen() && context.shop().isOpen()) {
+            return ShopOperationResult.of(
+                    ShopOperationStatus.DENIED_BY_POLICY,
+                    context.shop().close(context.gameTime()),
+                    List.of(),
+                    null,
+                    hoursDecision,
+                    hoursDecision.reason()
+            );
+        }
+
         if (context.menuSnapshot().isEmpty()) {
             return ShopOperationResult.of(
                     ShopOperationStatus.DENIED_BY_MENU,

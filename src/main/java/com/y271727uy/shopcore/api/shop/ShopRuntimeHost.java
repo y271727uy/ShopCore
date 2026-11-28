@@ -22,8 +22,11 @@ public interface ShopRuntimeHost extends ConsumerInteractionTarget, ConsumerOwne
 
     @Override
     default InteractionResult interactWithConsumer(ServerPlayer player, Entity consumer, InteractionHand hand) {
-        player.displayClientMessage(shopRuntime().deliver(player, consumer, player.getItemInHand(hand)).message()
-                .withStyle(ChatFormatting.AQUA), false);
+        var message = shopRuntime().deliver(player, consumer, player.getItemInHand(hand)).message();
+        // Shops without debug delivery messages return an empty message; post nothing then.
+        if (!message.getString().isEmpty()) {
+            player.displayClientMessage(message.withStyle(ChatFormatting.AQUA), false);
+        }
         return InteractionResult.CONSUME;
     }
 }

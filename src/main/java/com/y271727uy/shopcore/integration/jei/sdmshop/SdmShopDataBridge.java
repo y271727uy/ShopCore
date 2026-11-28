@@ -40,7 +40,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public final class SdmShopDataBridge {
     private static final Logger LOGGER = LogUtils.getLogger();
-    public static final String DEFAULT_CURRENCY = ResourceLocation.fromNamespaceAndPath("list", CurrencyDenomination.COPPER_GT_CREDIT.itemPath()).toString();
+    /** The active copper credit id; resolved per call because it depends on whether List is installed. */
+    public static String defaultCurrency() {
+        return CurrencyDenomination.COPPER_GT_CREDIT.itemId().toString();
+    }
 
     private static final Set<SdmShopJeiEntry> ENTRY_CACHE = ConcurrentHashMap.newKeySet();
     private static final Map<SdmShopJeiEntry, Object> SHOP_TABS = new ConcurrentHashMap<>();
@@ -386,15 +389,15 @@ public final class SdmShopDataBridge {
     private static String extractCurrency(CompoundTag entryTag) {
         CompoundTag seller = entryTag.getCompound("shopSeller");
         if (!"item".equals(seller.getString("shopSellerTypeID"))) {
-            return DEFAULT_CURRENCY;
+            return defaultCurrency();
         }
 
         ItemStack payment = ItemStack.of(seller.getCompound("item"));
         if (payment.isEmpty()) {
-            return DEFAULT_CURRENCY;
+            return defaultCurrency();
         }
         ResourceLocation paymentId = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(payment.getItem());
-        return paymentId == null ? DEFAULT_CURRENCY : paymentId.toString();
+        return paymentId == null ? defaultCurrency() : paymentId.toString();
     }
 
     public static Optional<Object> invokeFirst(Object target, String... names) {
@@ -748,15 +751,15 @@ public final class SdmShopDataBridge {
                 .or(() -> readField(raw, "shopSeller"))
                 .orElse(null);
         if (seller == null) {
-            return DEFAULT_CURRENCY;
+            return defaultCurrency();
         }
 
         ItemStack payment = extractItemStack(seller).orElse(ItemStack.EMPTY);
         if (payment.isEmpty()) {
-            return DEFAULT_CURRENCY;
+            return defaultCurrency();
         }
         ResourceLocation paymentId = net.minecraftforge.registries.ForgeRegistries.ITEMS.getKey(payment.getItem());
-        return paymentId == null ? DEFAULT_CURRENCY : paymentId.toString();
+        return paymentId == null ? defaultCurrency() : paymentId.toString();
     }
 
     private static Optional<ItemStack> extractItemStack(Object raw) {

@@ -41,27 +41,38 @@ public record ConsumerLayoutTransform(
         return new Vec3(blockPos.getX() + 0.5D, blockPos.getY(), blockPos.getZ() + 0.5D);
     }
 
+    /**
+     * Local frame: the origin block occupies local x/z 0..1 and +z points away from {@code facing}
+     * (behind a shop block whose front faces {@code facing}). Rotation happens around the origin block's
+     * center, so a local position keeps the same place relative to the block for every facing; this matches
+     * {@link #toWorldBlock}. (Rotating around the block corner used to shift layouts depending on facing.)
+     */
     public Vec3 toWorldPosition(Vec3 localOffset) {
         Objects.requireNonNull(localOffset, "localOffset");
+        double x = localOffset.x - 0.5D;
+        double z = localOffset.z - 0.5D;
+        double centerX = origin.getX() + 0.5D;
+        double centerZ = origin.getZ() + 0.5D;
+        double y = origin.getY() + localOffset.y;
         return switch (facing) {
-            case NORTH -> new Vec3(origin.getX() + localOffset.x, origin.getY() + localOffset.y, origin.getZ() + localOffset.z);
-            case SOUTH -> new Vec3(origin.getX() - localOffset.x, origin.getY() + localOffset.y, origin.getZ() - localOffset.z);
-            case EAST -> new Vec3(origin.getX() - localOffset.z, origin.getY() + localOffset.y, origin.getZ() + localOffset.x);
-            case WEST -> new Vec3(origin.getX() + localOffset.z, origin.getY() + localOffset.y, origin.getZ() - localOffset.x);
+            case NORTH -> new Vec3(centerX + x, y, centerZ + z);
+            case SOUTH -> new Vec3(centerX - x, y, centerZ - z);
+            case EAST -> new Vec3(centerX - z, y, centerZ + x);
+            case WEST -> new Vec3(centerX + z, y, centerZ - x);
             default -> throw new IllegalStateException("Unsupported horizontal facing: " + facing);
         };
     }
 
     public Vec3 toLocalPosition(Vec3 worldPosition) {
         Objects.requireNonNull(worldPosition, "worldPosition");
-        double x = worldPosition.x - origin.getX();
+        double x = worldPosition.x - (origin.getX() + 0.5D);
         double y = worldPosition.y - origin.getY();
-        double z = worldPosition.z - origin.getZ();
+        double z = worldPosition.z - (origin.getZ() + 0.5D);
         return switch (facing) {
-            case NORTH -> new Vec3(x, y, z);
-            case SOUTH -> new Vec3(-x, y, -z);
-            case EAST -> new Vec3(z, y, -x);
-            case WEST -> new Vec3(-z, y, x);
+            case NORTH -> new Vec3(x + 0.5D, y, z + 0.5D);
+            case SOUTH -> new Vec3(-x + 0.5D, y, -z + 0.5D);
+            case EAST -> new Vec3(z + 0.5D, y, -x + 0.5D);
+            case WEST -> new Vec3(-z + 0.5D, y, x + 0.5D);
             default -> throw new IllegalStateException("Unsupported horizontal facing: " + facing);
         };
     }

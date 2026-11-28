@@ -6,12 +6,12 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": [
     "sdmshop.AbstractShopTabMixin",
-    "BoundBlockMixin",
-    "BoundBlockStateMixin",
-    "BoundBlockEntityTypeMixin",
-    "BoundLevelChunkMixin",
-    "BoundWorldGenRegionMixin",
-    "VillagerMarketPriceMixin"
+    "minecraft.BoundBlockMixin",
+    "minecraft.BoundBlockStateMixin",
+    "minecraft.BoundBlockEntityTypeMixin",
+    "minecraft.BoundLevelChunkMixin",
+    "minecraft.BoundWorldGenRegionMixin",
+    "minecraft.VillagerMarketPriceMixin"
   ],
   "client": [],
   "injectors": {

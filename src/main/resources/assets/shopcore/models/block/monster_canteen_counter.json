@@ -1,0 +1,10 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "front": "shopcore:block/monstercanteen/counter_front",
+    "side": "shopcore:block/monstercanteen/counter_side",
+    "top": "shopcore:block/monstercanteen/counter_top",
+    "bottom": "shopcore:block/monstercanteen/counter_bottom",
+    "particle": "shopcore:block/monstercanteen/counter_side"
+  }
+}

@@ -1,5 +1,6 @@
 package com.y271727uy.shopcore.core.consumer.common.entity;
 
+import com.y271727uy.shopcore.api.component.consumer.ConsumerSource;
 import com.y271727uy.shopcore.core.consumer.common.lifecycle.TransientConsumerCleanupService;
 import com.y271727uy.shopcore.core.consumer.common.runtime.ConsumerPopulation;
 import com.y271727uy.shopcore.core.consumer.common.runtime.ConsumerPresence;
@@ -28,17 +29,23 @@ public final class EntityConsumerPopulation<A extends EntityBackedConsumerActor>
     private final Function<Entity, A> wrap;
     private final BiFunction<ServerLevel, Vec3, Optional<A>> spawn;
 
-    public <E extends Entity> EntityConsumerPopulation(ServerLevel level, BlockPos shopPos,
-            EntityPersistentConsumerMemory memory, Class<E> entityClass, Function<E, A> wrap,
-            BiFunction<ServerLevel, Vec3, Optional<A>> spawn) {
+    public EntityConsumerPopulation(ServerLevel level, BlockPos shopPos, EntityPersistentConsumerMemory memory,
+            Predicate<Entity> accepts, Function<Entity, A> wrap, BiFunction<ServerLevel, Vec3, Optional<A>> spawn) {
         this.level = Objects.requireNonNull(level, "level");
         this.shopPos = Objects.requireNonNull(shopPos, "shopPos").immutable();
         this.memory = Objects.requireNonNull(memory, "memory");
-        Objects.requireNonNull(entityClass, "entityClass");
-        Objects.requireNonNull(wrap, "wrap");
-        this.accepts = entityClass::isInstance;
-        this.wrap = entity -> wrap.apply(entityClass.cast(entity));
+        Objects.requireNonNull(accepts, "accepts");
+        this.accepts = entity -> entity != null && accepts.test(entity);
+        this.wrap = Objects.requireNonNull(wrap, "wrap");
         this.spawn = Objects.requireNonNull(spawn, "spawn");
+    }
+
+    /** Population whose consumers come from a {@link ConsumerSource}. */
+    public static EntityConsumerPopulation<EntityConsumerActor> of(ServerLevel level, BlockPos shopPos,
+            EntityPersistentConsumerMemory memory, ConsumerSource source) {
+        Objects.requireNonNull(source, "source");
+        return new EntityConsumerPopulation<>(level, shopPos, memory, source::accepts, EntityConsumerActor::new,
+                (spawnLevel, position) -> EntityConsumerSetup.spawn(spawnLevel, source, position));
     }
 
     @Override

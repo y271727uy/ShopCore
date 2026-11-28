@@ -10,13 +10,14 @@ public final class SdmShopCurrencyItems {
     }
 
     public static ItemStack copperCoin() {
-        ResourceLocation location = ResourceLocation.fromNamespaceAndPath("list", CurrencyDenomination.COPPER_GT_CREDIT.itemPath());
-        return ForgeRegistries.ITEMS.getValue(location) == null ? ItemStack.EMPTY : new ItemStack(ForgeRegistries.ITEMS.getValue(location));
+        ResourceLocation location = CurrencyDenomination.COPPER_GT_CREDIT.itemId();
+        return ForgeRegistries.ITEMS.containsKey(location)
+                ? new ItemStack(ForgeRegistries.ITEMS.getValue(location)) : ItemStack.EMPTY;
     }
 
     public static String copperCoinLabel() {
         ItemStack stack = copperCoin();
-        return stack.isEmpty() ? "list:copper_coin" : stack.getDescriptionId();
+        return stack.isEmpty() ? CurrencyDenomination.COPPER_GT_CREDIT.itemId().toString() : stack.getDescriptionId();
     }
 
     public static ItemStack resolve(String itemId) {
@@ -25,7 +26,7 @@ public final class SdmShopCurrencyItems {
         }
 
         ResourceLocation location = ResourceLocation.tryParse(itemId);
-        if (location == null || ForgeRegistries.ITEMS.getValue(location) == null) {
+        if (location == null || !ForgeRegistries.ITEMS.containsKey(location)) {
             return copperCoin();
         }
         return new ItemStack(ForgeRegistries.ITEMS.getValue(location));

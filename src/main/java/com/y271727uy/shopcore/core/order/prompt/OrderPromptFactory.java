@@ -24,7 +24,8 @@ public final class OrderPromptFactory {
                 line.requestedItem(),
                 line.requestedCount(),
                 line.requestedItem().getHoverName().getString(),
-                line.isComplete()
+                line.isComplete(),
+                line.deliveredCount()
         );
     }
 }

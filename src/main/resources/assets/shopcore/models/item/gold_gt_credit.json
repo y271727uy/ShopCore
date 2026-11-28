@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "shopcore:item/credit/gold_gt_credit"
+  }
+}

@@ -76,7 +76,10 @@ public final class CustomerOverheadOrderPromptService {
     private static String overheadText(OrderPrompt prompt) {
         return prompt.lines().stream()
                 .limit(3)
-                .map(line -> line.count() + "x " + line.text())
+                // "3x 毒马铃薯" until delivery starts, then "毒马铃薯 1/3" (delivered/requested).
+                .map(line -> line.delivered() > 0
+                        ? line.text() + " " + line.delivered() + "/" + line.count()
+                        : line.count() + "x " + line.text())
                 .collect(Collectors.joining(" | "));
     }
 

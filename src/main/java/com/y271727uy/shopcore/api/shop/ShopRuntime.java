@@ -31,6 +31,18 @@ public interface ShopRuntime {
     void consumerRemoved(UUID consumerId);
     ShopAccountBindingResult bindSettlementAccount(UUID accountUuid, boolean taxExempt);
     ShopAccountBindingResult unbindSettlementAccount(UUID accountUuid);
+    /** Whether this shop's menu is configured by the player ({@link com.y271727uy.shopcore.api.component.menu.PlayerConfiguredMenu}). */
+    default boolean playerConfiguredMenu() { return false; }
+    /** The recorded menu items, one per record slot (empty stacks for empty slots). Copies. */
+    default List<ItemStack> recordedMenu() { return List.of(); }
+    /** Replaces the recorded menu items and rebuilds the effective menu. Server side. */
+    default void setRecordedMenu(List<ItemStack> items) {
+        throw new UnsupportedOperationException("This shop's menu is not player-configured");
+    }
+    /** Whether the effective menu has at least one orderable item. */
+    default boolean hasValidMenu() { return true; }
+    /** Whether the current game time is within the shop's {@link OpeningHours}. */
+    default boolean withinOpeningHours() { return true; }
     void load(CompoundTag tag);
     void save(CompoundTag tag);
     CompoundTag updateTag();

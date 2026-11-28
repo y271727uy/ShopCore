@@ -1,6 +1,8 @@
 package com.y271727uy.shopcore.text;
 
 import com.y271727uy.shopcore.ShopcoreMod;
+import com.y271727uy.shopcore.api.component.consumer.ConsumerSources;
+import com.y271727uy.shopcore.api.component.consumer.EasyNpcConsumer;
 import com.y271727uy.shopcore.api.component.menu.MenuListing;
 import com.y271727uy.shopcore.api.component.menu.MenuSource;
 import com.y271727uy.shopcore.api.component.order.DeliveryReceipt;
@@ -25,13 +27,15 @@ import net.minecraft.world.level.block.state.BlockState;
 public class TestShopBlockEntity extends ShopBlockEntity {
     private static final String DEPARTURE_PARTICLES_SHOWN_TAG = "TestDepartureParticlesShown";
     static final ResourceLocation SHOP_ID = ResourceLocation.fromNamespaceAndPath(ShopcoreMod.MODID, "test_shop");
-    private static final ShopDefinition DEFINITION = ShopPresets.horizontalQueue(
-            SHOP_ID,
-            MenuSource.fixed(new MenuListing("minecraft:apple", 4, 4),
-                    new MenuListing("minecraft:wheat", 2, 4),
-                    new MenuListing("minecraft:sweet_berries", 3, 4),
-                    new MenuListing("minecraft:potato", 2, 4)),
-            "TestConsumers", "test.shopcore.delivery");
+    private static final ShopDefinition DEFINITION = ShopPresets.linearQueue(
+                    SHOP_ID,
+                    MenuSource.fixed(new MenuListing("minecraft:apple", 4, 4),
+                            new MenuListing("minecraft:wheat", 2, 4),
+                            new MenuListing("minecraft:sweet_berries", 3, 4),
+                            new MenuListing("minecraft:potato", 2, 4)))
+            .withConsumerSource(ConsumerSources.easyNpc(EasyNpcConsumer.HUMANOID))
+            .withConsumerStorageKey("TestConsumers")
+            .withDeliveryMessages("test.shopcore.delivery");
 
     public TestShopBlockEntity(BlockPos pos, BlockState state) {
         super(TestShopRegistry.TEST_SHOP_BLOCK_ENTITY.get(), pos, state, DEFINITION);

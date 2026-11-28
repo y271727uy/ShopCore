@@ -5,6 +5,7 @@ import com.y271727uy.shopcore.core.consumer.common.layout.*;
 import com.y271727uy.shopcore.core.consumer.common.movement.*;
 import com.y271727uy.shopcore.core.consumer.common.runtime.*;
 import com.y271727uy.shopcore.core.consumer.common.wait.*;
+import com.y271727uy.shopcore.core.consumer.common.layout.ConsumerLayoutTransform;
 import com.y271727uy.shopcore.core.consumer.common.movement.queue.CounterQueueLayout;
 import com.y271727uy.shopcore.core.consumer.legacy.*;
 import com.y271727uy.shopcore.core.consumer.legacy.HorizontalQueue.*;
@@ -16,12 +17,17 @@ import net.minecraft.nbt.NbtUtils;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.*;
+import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 /** Behavioral regression executable; uses fake consumers/world access, never a running game or save. */
 public final class ConsumerRuntimeRegression {
     private static int checks;
     private static final Memory MEMORY = new Memory();
     private static final BlockPos ORIGIN = new BlockPos(12, 64, -9);
+    /** The fixed transform keeps the queue line one block behind the counter: legacy local z 0.5 becomes 1.5. */
+    private static final Vec3 LINE_SHIFT = new Vec3(0, 0, 1);
+    private static final double EPSILON = 1.0E-9;
 
     public static void main(String[] args) {
         ShopLifecycleRegression.main(args);
@@ -40,8 +46,19 @@ public final class ConsumerRuntimeRegression {
         System.out.println("Consumer runtime regression passed: " + checks + " checks");
     }
 
+    private static com.y271727uy.shopcore.core.consumer.legacy.ConsumerLayoutTransform legacyTransform(Direction facing) {
+        return new com.y271727uy.shopcore.core.consumer.legacy.ConsumerLayoutTransform(ORIGIN, facing);
+    }
+
+    /** Where the fixed transform and default line put the spot the original code put at legacyWorld. */
+    private static Vec3 migrate(Direction facing, Vec3 legacyWorld) {
+        if (legacyWorld == null) return null;
+        Vec3 local = legacyTransform(facing).toLocalPosition(legacyWorld);
+        return new ConsumerLayoutTransform(ORIGIN, facing).toWorldPosition(local.add(LINE_SHIFT));
+    }
+
     private static HorizontalQueueLayout horizontalLayout(Direction facing) {
-        return new HorizontalQueueLayout(new ConsumerLayoutTransform(ORIGIN, facing),
+        return new HorizontalQueueLayout(legacyTransform(facing),
                 List.of(new ConsumerLayoutSlot(ConsumerLayoutRole.SERVICE, 0, BlockPos.ZERO)),
                 List.of(new ConsumerLayoutSlot(ConsumerLayoutRole.QUEUE, 0, BlockPos.ZERO),
                         new ConsumerLayoutSlot(ConsumerLayoutRole.QUEUE, 1, BlockPos.ZERO),
@@ -49,27 +66,40 @@ public final class ConsumerRuntimeRegression {
                 new ConsumerLayoutSlot(ConsumerLayoutRole.EXIT, 0, BlockPos.ZERO), facing, 1.0, 0.85);
     }
 
-    private static List<ConsumerActor> actors(ConsumerLayoutTransform transform) {
+    private static List<ConsumerActor> actors(Function<Vec3, Vec3> localToWorld) {
         // Reverse IDs/order to exercise joined-time ordering and UUID tie breaking.
-        return new ArrayList<>(List.of(new Actor(3, transform.toWorldPosition(new Vec3(8, 0, 0.5)), 2),
-                new Actor(2, transform.toWorldPosition(new Vec3(6, 0, 0.5)), 1),
-                new Actor(1, transform.toWorldPosition(new Vec3(4, 0, 0.5)), 1)));
+        return new ArrayList<>(List.of(new Actor(3, localToWorld.apply(new Vec3(8, 0, 0.5)), 2),
+                new Actor(2, localToWorld.apply(new Vec3(6, 0, 0.5)), 1),
+                new Actor(1, localToWorld.apply(new Vec3(4, 0, 0.5)), 1)));
     }
 
     private static void horizontalTrace(Direction facing) {
         HorizontalQueueLayout layout = horizontalLayout(facing);
+        ConsumerLayoutTransform fixed = new ConsumerLayoutTransform(ORIGIN, facing);
         ConsumerMovement preset = ConsumerMovements.horizontalQueue(ORIGIN, facing);
         HorizontalQueue original = new HorizontalQueue();
-        List<ConsumerActor> before = actors(layout.transform());
-        List<ConsumerActor> after = actors(layout.transform());
-        Navigator oldNav = new Navigator();
+        List<ConsumerActor> before = actors(layout.transform()::toWorldPosition);
+        List<ConsumerActor> after = actors(local -> fixed.toWorldPosition(local.add(LINE_SHIFT)));
+        Navigator oldNav = new Navigator(target -> migrate(facing, target));
         Navigator newNav = new Navigator();
-        equal(layout.spawnPosition(), preset.spawnPosition(), "spawn rotation " + facing);
+        near(migrate(facing, layout.spawnPosition()), preset.spawnPosition(), "spawn rotation " + facing);
+        // Contract: the service spot is the middle of the block directly behind the counter, for every facing.
+        Vec3 behind = new Vec3(ORIGIN.getX() + 0.5, ORIGIN.getY(), ORIGIN.getZ() + 0.5)
+                .add(Vec3.atLowerCornerOf(facing.getOpposite().getNormal()));
+        near(behind, fixed.toWorldPosition(new Vec3(0.5, 0, 1.5)), "service spot behind the counter " + facing);
+        if (facing == Direction.EAST) {
+            // The test shop faces east; its world positions must stay exactly as before the fix.
+            for (Vec3 local : List.of(new Vec3(8, 0, 0.5), new Vec3(0.5, 0, 0.5), new Vec3(-10, 0, 0.5),
+                    new Vec3(3.3, 0.2, 0.7))) {
+                near(layout.transform().toWorldPosition(local), fixed.toWorldPosition(local.add(LINE_SHIFT)),
+                        "east-facing positions unchanged " + local);
+            }
+        }
         check(!preset.entranceClear(after), "spawn blocked at x=8");
-        Actor threshold = new Actor(9, layout.transform().toWorldPosition(new Vec3(7, 0, 0.5)), 0);
+        Actor threshold = new Actor(9, fixed.toWorldPosition(new Vec3(7, 0, 1.5)), 0);
         threshold.phase = QueueConsumerPhase.LEAVING;
         check(!preset.entranceClear(List.of(threshold)), "leaving consumer still blocks entrance at x=7");
-        threshold.position = layout.transform().toWorldPosition(new Vec3(6.99, 0, 0.5));
+        threshold.position = fixed.toWorldPosition(new Vec3(6.99, 0, 1.5));
         check(preset.entranceClear(List.of(threshold)), "entrance clears below x=7");
         for (int tick = 0; tick < 800; tick++) {
             transition(before, tick);
@@ -77,7 +107,7 @@ public final class ConsumerRuntimeRegression {
             boolean open = tick < 180;
             original.tick(new HorizontalQueueContext(layout, before, oldNav, MEMORY, open, tick));
             preset.tick(after, newNav, MEMORY, open, tick);
-            compare(before, after, oldNav, newNav, facing + " horizontal tick " + tick);
+            compareMigrated(facing, before, after, oldNav, newNav, facing + " horizontal tick " + tick);
             if (!open) {
                 check(after.stream().filter(a -> MEMORY.phase(a) == QueueConsumerPhase.LEAVING).count() <= 1,
                         "close evacuates one consumer at a time");
@@ -98,8 +128,8 @@ public final class ConsumerRuntimeRegression {
         Vec3 spawn = transform.toWorldPosition(new Vec3(8, 0, 0.5));
         ConsumerMovement preset = ConsumerMovements.counterQueue(counterLayout, spawn, List::isEmpty);
         QueueConsumerBehavior original = new QueueConsumerBehavior();
-        List<ConsumerActor> before = actors(transform);
-        List<ConsumerActor> after = actors(transform);
+        List<ConsumerActor> before = actors(transform::toWorldPosition);
+        List<ConsumerActor> after = actors(transform::toWorldPosition);
         Navigator oldNav = new Navigator();
         Navigator newNav = new Navigator();
         check(preset.entranceClear(List.of()) && !preset.entranceClear(after), "custom entrance policy");
@@ -136,8 +166,33 @@ public final class ConsumerRuntimeRegression {
             equal(a.joined, b.joined, label + " ordering");
         }
         equal(oldNav.calls, newNav.calls, label + " navigation calls");
-        oldNav.calls.clear();
-        newNav.calls.clear();
+        equal(oldNav.targets, newNav.targets, label + " navigation targets");
+        oldNav.clear();
+        newNav.clear();
+    }
+
+    /** Like compare, but maps the original code's world positions through migrate first. */
+    private static void compareMigrated(Direction facing, List<ConsumerActor> before, List<ConsumerActor> after,
+                                        Navigator oldNav, Navigator newNav, String label) {
+        for (int i = 0; i < before.size(); i++) {
+            Actor a = (Actor) before.get(i), b = (Actor) after.get(i);
+            near(migrate(facing, a.position), b.position, label + " position");
+            equal(a.phase, b.phase, label + " phase");
+            near(migrate(facing, a.departure), b.departure, label + " departure");
+            equal(a.joined, b.joined, label + " ordering");
+        }
+        equal(oldNav.calls, newNav.calls, label + " navigation calls");
+        equal(oldNav.targets.size(), newNav.targets.size(), label + " navigation target count");
+        for (int i = 0; i < oldNav.targets.size(); i++) {
+            near(oldNav.targets.get(i), newNav.targets.get(i), label + " navigation target " + i);
+        }
+        oldNav.clear();
+        newNav.clear();
+    }
+
+    private static void near(Vec3 expected, Vec3 actual, String message) {
+        check(expected == null ? actual == null : actual != null && expected.distanceTo(actual) <= EPSILON,
+                message + ": expected=" + expected + ", actual=" + actual);
     }
 
     private static void ownershipRecovery() {
@@ -443,8 +498,14 @@ public final class ConsumerRuntimeRegression {
 
     private static final class Navigator implements ConsumerNavigator {
         final List<String> calls = new ArrayList<>();
+        final List<Vec3> targets = new ArrayList<>();
+        private final UnaryOperator<Vec3> recordTarget;
+        Navigator() { this(UnaryOperator.identity()); }
+        Navigator(UnaryOperator<Vec3> recordTarget) { this.recordTarget = recordTarget; }
+        void clear() { calls.clear(); targets.clear(); }
         public void moveTowards(ConsumerActor actor, Vec3 target, double speed) {
-            calls.add("move:" + actor.consumerId() + ":" + target + ":" + speed);
+            calls.add("move:" + actor.consumerId() + ":" + speed);
+            targets.add(recordTarget.apply(target));
             Actor a = (Actor) actor;
             Vec3 delta = target.subtract(a.position);
             double distance = delta.length();

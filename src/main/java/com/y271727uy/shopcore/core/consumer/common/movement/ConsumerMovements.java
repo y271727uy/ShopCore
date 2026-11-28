@@ -1,5 +1,6 @@
 package com.y271727uy.shopcore.core.consumer.common.movement;
 
+import com.y271727uy.shopcore.api.component.consumer.LinearQueue;
 import com.y271727uy.shopcore.core.consumer.common.ConsumerActor;
 import com.y271727uy.shopcore.core.consumer.common.movement.queue.CounterQueueLayout;
 import com.y271727uy.shopcore.core.consumer.common.movement.queue.CounterQueueMovement;
@@ -20,6 +21,11 @@ public final class ConsumerMovements {
     /** The test-shop preset: {@link HorizontalQueueLayout#standard}. */
     public static ConsumerMovement horizontalQueue(BlockPos origin, Direction facing) {
         return horizontalQueue(HorizontalQueueLayout.standard(origin, facing));
+    }
+
+    /** The queue a shop configured through {@link LinearQueue}, for a shop at {@code origin} facing {@code facing}. */
+    public static ConsumerMovement horizontalQueue(BlockPos origin, Direction facing, LinearQueue queue) {
+        return horizontalQueue(HorizontalQueueLayout.of(origin, facing, queue));
     }
 
     public static ConsumerMovement horizontalQueue(HorizontalQueueLayout layout) {

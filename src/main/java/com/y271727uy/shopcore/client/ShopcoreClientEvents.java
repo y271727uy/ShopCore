@@ -11,6 +11,7 @@ import com.y271727uy.shopcore.client.sellingbin.SellingBinClientPriceHelper;
 import com.y271727uy.shopcore.client.render.blockentity.SellingBinBlockEntityRenderer;
 import com.y271727uy.shopcore.client.render.model.SellingBinModel;
 import com.y271727uy.shopcore.client.screen.SellingBinScreen;
+import com.y271727uy.shopcore.client.screen.ShopMenuConfigScreen;
 import com.y271727uy.shopcore.integration.jei.tooltip.SellingBinClientTooltipComponent;
 import com.y271727uy.shopcore.integration.jei.tooltip.SellingBinTooltipComponent;
 import com.y271727uy.shopcore.recipe.SellingBinRecipeLookup;
@@ -38,7 +39,10 @@ public final class ShopcoreClientEvents {
 
         @SubscribeEvent
         public static void onClientSetup(FMLClientSetupEvent event) {
-            event.enqueueWork(() -> MenuScreens.register(ModMenus.SELLING_BIN.get(), SellingBinScreen::new));
+            event.enqueueWork(() -> {
+                MenuScreens.register(ModMenus.SELLING_BIN.get(), SellingBinScreen::new);
+                MenuScreens.register(ModMenus.SHOP_MENU_CONFIG.get(), ShopMenuConfigScreen::new);
+            });
         }
 
         @SubscribeEvent
