@@ -2,6 +2,7 @@ package com.y271727uy.shopcore.gametest;
 
 import com.y271727uy.shopcore.ShopcoreMod;
 import com.y271727uy.shopcore.gametest.graph.ShopDocPersistenceChecks;
+import com.y271727uy.shopcore.gametest.graph.ShopGraphCompileChecks;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraftforge.fml.ModList;
@@ -46,6 +47,36 @@ public final class GraphDataGameTest {
         run(helper, ShopDocPersistenceChecks::documentFiles);
     }
 
+    @GameTest(template = TEMPLATE)
+    public static void graphFruitStallCompiles(GameTestHelper helper) {
+        run(helper, ShopGraphCompileChecks::fruitStallCompiles);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void graphProblemsPointAtTheirNodes(GameTestHelper helper) {
+        run(helper, ShopGraphCompileChecks::problemsPointAtTheirNodes);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void graphProblemsOfWiredNodes(GameTestHelper helper) {
+        run(helper, ShopGraphCompileChecks::problemsOfWiredNodes);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void graphRemovedWiresAreNotRemembered(GameTestHelper helper) {
+        run(helper, ShopGraphCompileChecks::removedWiresAreNotRemembered);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void graphShopNodeCount(GameTestHelper helper) {
+        run(helper, ShopGraphCompileChecks::shopNodeCount);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void graphSavedGraphCompilesTheSame(GameTestHelper helper) {
+        run(helper, ShopGraphCompileChecks::savedGraphCompilesTheSame);
+    }
+
     private interface Check {
         void run() throws Exception;
     }
@@ -57,7 +88,7 @@ public final class GraphDataGameTest {
         }
         try {
             check.run();
-        } catch (Exception e) {
+        } catch (Exception | LinkageError e) {
             helper.fail(e.toString());
             return;
         }

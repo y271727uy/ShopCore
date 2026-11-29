@@ -4,10 +4,9 @@ import com.lowdragmc.lowdraglib.gui.editor.annotation.LDLRegister;
 import com.lowdragmc.lowdraglib.gui.editor.data.IProject;
 import com.lowdragmc.lowdraglib.gui.editor.data.Resources;
 import com.lowdragmc.lowdraglib.gui.editor.ui.Editor;
-import com.lowdragmc.lowdraglib.gui.graphprocessor.widget.GraphViewWidget;
-import com.lowdragmc.lowdraglib.gui.widget.WidgetGroup;
 import com.y271727uy.shopcore.graph.data.ShopGraphDocument;
 import net.minecraft.nbt.CompoundTag;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * An editor project holding one {@link ShopGraphDocument}. The saved file is the document's own tag plus LDLib's
@@ -22,12 +21,20 @@ public class ShopGraphProject implements IProject {
     /** Never empty: LDLib's resource panel divides its width by the resource count. */
     private Resources resources = Resources.defaultResource();
     private ShopGraphDocument document = new ShopGraphDocument();
+    @Nullable
+    private ShopGraphPage page;
 
     public ShopGraphProject() {
     }
 
     public ShopGraphDocument document() {
         return document;
+    }
+
+    /** The open editor page, while this project is loaded in a {@link ShopGraphEditor}. */
+    @Nullable
+    public ShopGraphPage page() {
+        return page;
     }
 
     @Override
@@ -63,21 +70,16 @@ public class ShopGraphProject implements IProject {
     @Override
     public void onLoad(Editor editor) {
         IProject.super.onLoad(editor);
-        int width = editor.getSize().width - editor.getConfigPanel().getSize().width;
-        int height = editor.getSize().height;
-        WidgetGroup page = new WidgetGroup(0, 0, width, height);
-        GraphViewWidget graphView = new GraphViewWidget(document.graph, 0, 0, width, height, groups -> {
-            groups.clear();
-            groups.add(NODE_GROUP_PREFIX);
-        });
-        page.addWidget(graphView);
-        editor.getTabPages().addTab("Shop", page);
-        if (editor instanceof ShopGraphEditor shopEditor) {
-            shopEditor.setMainAreaListener(mainWidth -> {
-                page.setSizeWidth(mainWidth);
-                graphView.setSizeWidth(mainWidth);
-                graphView.getFreeGraphView().setSizeWidth(mainWidth);
-            });
-        }
+        if (!(editor instanceof ShopGraphEditor shopEditor)) return;
+        page = new ShopGraphPage(shopEditor, document, NODE_GROUP_PREFIX);
+        editor.getTabPages().addTab("shopcore.graph.tab.graph", page.graphPage());
+        editor.getTabPages().addTab("shopcore.graph.tab.script", page.scriptPage());
+        shopEditor.setMainAreaListener(page::resize);
+    }
+
+    @Override
+    public void onClosed(Editor editor) {
+        IProject.super.onClosed(editor);
+        page = null;
     }
 }

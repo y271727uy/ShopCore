@@ -1,5 +1,8 @@
 package com.y271727uy.shopcore.graph.editor;
 
+import com.lowdragmc.lowdraglib.gui.editor.Icons;
+import com.lowdragmc.lowdraglib.gui.editor.ui.Editor;
+import com.lowdragmc.lowdraglib.gui.editor.ui.menu.MenuTab;
 import com.lowdragmc.lowdraglib.gui.modular.IUIHolder;
 import com.lowdragmc.lowdraglib.gui.modular.ModularUI;
 import com.lowdragmc.lowdraglib.gui.modular.ModularUIGuiContainer;
@@ -21,6 +24,13 @@ public final class ShopGraphClient {
 
     public static void register() {
         MinecraftForge.EVENT_BUS.addListener(ShopGraphClient::registerCommands);
+        // LDLib menu hooks are global; only the shop graph editor gets the export entry.
+        MenuTab.registerMenuHook("file", (tab, menu) -> {
+            if (Editor.INSTANCE instanceof ShopGraphEditor editor) {
+                menu.crossLine();
+                menu.leaf(Icons.EXPORT, "shopcore.graph.menu.export", editor::exportScript);
+            }
+        });
     }
 
     private static void registerCommands(RegisterClientCommandsEvent event) {

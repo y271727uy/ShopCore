@@ -4,13 +4,21 @@ import com.lowdragmc.lowdraglib.gui.editor.annotation.LDLRegister;
 import com.lowdragmc.lowdraglib.gui.editor.data.IProject;
 import com.lowdragmc.lowdraglib.gui.editor.ui.ConfigPanel;
 import com.lowdragmc.lowdraglib.gui.editor.ui.Editor;
+import com.lowdragmc.lowdraglib.gui.widget.DialogWidget;
+import com.y271727uy.shopcore.graph.compile.GraphProblem;
+import com.y271727uy.shopcore.graph.compile.ShopGraphCompiler;
 import com.y271727uy.shopcore.graph.editor.ui.ResizableConfigPanel;
 import com.y271727uy.shopcore.graph.editor.ui.SplitterWidget;
+import com.y271727uy.shopcore.graph.emit.KubeJsShopEmitter;
+import com.y271727uy.shopcore.graph.emit.ShopScriptExport;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraftforge.fml.loading.FMLPaths;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 import java.util.function.IntConsumer;
 
 /**
@@ -57,6 +65,7 @@ public class ShopGraphEditor extends Editor {
         else addWidget(configPanel);
         splitter = new SplitterWidget(0, 0, getSize().height, this::dragSplitterTo, this::relayoutResources);
         addWidget(splitter);
+        // The project's page registers its listener again when the project is (re)loaded after this.
         mainAreaListener = null;
         applyConfigWidth(configWidth);
         relayoutResources();
@@ -86,6 +95,32 @@ public class ShopGraphEditor extends Editor {
         // LDLib divides the strip by the tab count; with no project open there are no tabs.
         if (!tabPages.getTabGroups().isEmpty()) tabPages.calculateTabSize();
         if (mainAreaListener != null) mainAreaListener.accept(main);
+    }
+
+    /**
+     * Compiles the open shop graph and writes its KubeJS startup script, or explains why it cannot. Startup scripts
+     * register blocks, so the new shop appears after the game restarts.
+     */
+    public void exportScript() {
+        if (!(currentProject instanceof ShopGraphProject project) || project.page() == null) return;
+        ShopGraphPage page = project.page();
+        ShopGraphCompiler.Result result = page.compile();
+        if (!result.exportable()) {
+            StringBuilder message = new StringBuilder();
+            result.problems().stream().filter(GraphProblem::isError).limit(6)
+                    .forEach(problem -> message.append("• ").append(problem.message().getString()).append('\n'));
+            DialogWidget.showNotification(this, "shopcore.graph.export.failed", message.toString().trim());
+            return;
+        }
+        try {
+            Path file = ShopScriptExport.write(FMLPaths.GAMEDIR.get(), result.shop().id,
+                    KubeJsShopEmitter.emit(result.shop(), page.sourceName()));
+            Path shown = FMLPaths.GAMEDIR.get().relativize(file);
+            DialogWidget.showNotification(this, "shopcore.graph.export.done",
+                    Component.translatable("shopcore.graph.export.done.message", shown.toString()).getString());
+        } catch (IOException e) {
+            DialogWidget.showNotification(this, "shopcore.graph.export.failed", String.valueOf(e.getMessage()));
+        }
     }
 
     /** Rebuilds the resources panel at the main area's width (costly, so only when a drag ends). */
