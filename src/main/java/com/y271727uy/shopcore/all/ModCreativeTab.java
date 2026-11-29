@@ -3,6 +3,7 @@ package com.y271727uy.shopcore.all;
 import com.y271727uy.shopcore.ShopcoreMod;
 import com.y271727uy.shopcore.api.shop.RegisteredShop;
 import com.y271727uy.shopcore.api.shop.ShopRegistrar;
+import com.y271727uy.shopcore.core.shop.scripted.ScriptedShops;
 import com.y271727uy.shopcore.integration.list.ListCreativeTabCompat;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -54,6 +55,13 @@ public final class ModCreativeTab {
         output.accept(ModItem.NETHERITE_SELLING_BIN.get());
         output.accept(ModItem.AGRICULTURE_DAILY.get());
         output.accept(ModItem.TEST_SHOP_DAILY.get());
+        // Shops declared by scripts (CraftTweaker '#loader shopcore'), whatever their namespace.
+        for (ScriptedShops.Entry shop : ScriptedShops.all()) {
+            if (shop.item() != null) {
+                output.accept(shop.item());
+                output.accept(shop.daily());
+            }
+        }
         // Every shop ShopCore registers through ShopRegistrar, with its daily report; no shop is named here.
         for (RegisteredShop shop : ShopRegistrar.allShops()) {
             if (ShopcoreMod.MODID.equals(shop.item().getId().getNamespace())) {

@@ -77,6 +77,7 @@ repositories {
         }
     }
     maven { url "https://maven.architectury.dev/" }
+    mavenCentral() // JUnit
 }
 
 base {
@@ -224,6 +225,8 @@ dependencies {
     modImplementation("maven.modrinth:farmers-delight:1.20.1-1.2.7")
     modImplementation("dev.latvian.mods:rhino-forge:2001.2.3-build.10")
     modImplementation("dev.latvian.mods:kubejs-forge:2001.6.5-build.20")
+    // CraftTweaker (optional at runtime, see mods.toml): ZenScript bindings and events in integration/crafttweaker
+    modImplementation("com.blamejared.crafttweaker:CraftTweaker-forge-1.20.1:14.0.61")
     modImplementation("dev.architectury:architectury-forge:9.2.14")
     modImplementation("maven.modrinth:jade:11.13.2+forge")
     modImplementation("maven.modrinth:some-assembly-required:FfaVwI1D")
@@ -277,6 +280,30 @@ dependencies {
     // Dev runs only: non-mod jars on the plain classpath are invisible to mod classes under Forge's module
     // layers, so put it on the legacy classpath too (production loads it from META-INF/jarjar instead).
     additionalRuntimeClasspath("com.y271727uy:computatio:0.1.0")
+}
+
+// Unit tests: src/test/java, run with `gradlew test`. They reuse the mapped Minecraft compile classpath and do not
+// launch the game, so test plain logic and data; anything needing registries or a world belongs in-game.
+dependencies {
+    testImplementation(platform('org.junit:junit-bom:5.10.2'))
+    testImplementation('org.junit.jupiter:junit-jupiter')
+    testRuntimeOnly('org.junit.platform:junit-platform-launcher')
+}
+
+sourceSets.test {
+    compileClasspath += sourceSets.main.compileClasspath
+    runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.compileClasspath
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat 'full'
+    }
 }
 
 jar {

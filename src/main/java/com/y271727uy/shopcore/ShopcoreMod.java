@@ -15,11 +15,14 @@ import com.y271727uy.shopcore.network.ModMessages;
 import com.y271727uy.shopcore.core.menu.MenuCatalog;
 import com.y271727uy.shopcore.core.capability.BlockBindingHooks;
 import com.y271727uy.shopcore.text.TestShopRegistry;
+import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.loading.FMLEnvironment;
 import net.minecraftforge.event.server.ServerStartingEvent;
 import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
+import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.minecraftforge.fml.event.lifecycle.FMLConstructModEvent;
@@ -44,6 +47,14 @@ public class ShopcoreMod {
         ModRecipes.register(modEventBus);
         TestShopRegistry.register(modEventBus);
         MonsterCanteenRegistry.register(modEventBus);
+        if (ModList.get().isLoaded("crafttweaker")) {
+            // Shops declared by '#loader shopcore' CraftTweaker scripts; the class is only loaded with CraftTweaker.
+            com.y271727uy.shopcore.integration.crafttweaker.shop.CraftTweakerShops.register(modEventBus);
+        }
+        if (FMLEnvironment.dist == Dist.CLIENT && ModList.get().isLoaded("ldlib")) {
+            // Shop graph editor (/shopcore_graph); the class is only loaded on the client with LDLib.
+            com.y271727uy.shopcore.graph.editor.ShopGraphClient.register();
+        }
         ModMessages.register();
         MinecraftForge.EVENT_BUS.register(this);
     }

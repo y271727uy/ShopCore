@@ -20,7 +20,7 @@ import java.util.Objects;
  * @param minimumListings       enabled menu entries needed to open (the basic opening rule)
  * @param openingHours          when the shop does business; see {@link OpeningHours}
  * @param debugDeliveryMessages whether each delivery posts a debug line (order id, status, line progress) to chat,
- *                              built from {@code deliveryMessagePrefix}; turn off for finished shops
+ *                              built from {@code deliveryMessagePrefix}; off by default, turn on while debugging
  * @param openingRules          further conditions to open, checked together with {@code minimumListings}; see
  *                              {@link OpeningRule}
  */
@@ -31,12 +31,12 @@ public record ShopDefinition(ResourceLocation id, MenuSource menu, QueueConsumer
     /** Translation key prefix of ShopCore's shared delivery messages ({@code <prefix>.completed}, ...). */
     public static final String DEFAULT_DELIVERY_MESSAGES = "message.shopcore.shop.delivery";
 
-    /** Open whenever the player requests it ({@link OpeningHours#ALL_DAY}), with debug delivery messages. */
+    /** Open whenever the player requests it ({@link OpeningHours#ALL_DAY}), without debug delivery messages. */
     public ShopDefinition(ResourceLocation id, MenuSource menu, QueueConsumers consumers,
                           OrderSettings orders, long runtimeIntervalTicks, int minimumListings,
                           String deliveryMessagePrefix) {
         this(id, menu, consumers, orders, runtimeIntervalTicks, minimumListings, deliveryMessagePrefix,
-                OpeningHours.ALL_DAY, true);
+                OpeningHours.ALL_DAY, false);
     }
 
     /** No opening rules beyond {@code minimumListings}. */
@@ -106,7 +106,13 @@ public record ShopDefinition(ResourceLocation id, MenuSource menu, QueueConsumer
                 deliveryMessagePrefix, openingHours, debugDeliveryMessages, openingRules);
     }
 
-    /** This definition without the debug chat line on each delivery. */
+    /** This definition posting a debug chat line on each delivery (for debugging; off by default). */
+    public ShopDefinition withDebugDeliveryMessages() {
+        return new ShopDefinition(id, menu, consumers, orders, runtimeIntervalTicks, minimumListings,
+                deliveryMessagePrefix, openingHours, true, openingRules);
+    }
+
+    /** This definition without the debug chat line on each delivery (the default). */
     public ShopDefinition withoutDebugDeliveryMessages() {
         return new ShopDefinition(id, menu, consumers, orders, runtimeIntervalTicks, minimumListings,
                 deliveryMessagePrefix, openingHours, false, openingRules);

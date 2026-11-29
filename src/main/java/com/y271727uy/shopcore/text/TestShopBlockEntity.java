@@ -35,7 +35,8 @@ public class TestShopBlockEntity extends ShopBlockEntity {
                             new MenuListing("minecraft:potato", 2, 4)))
             .withConsumerSource(ConsumerSources.easyNpc(EasyNpcConsumer.HUMANOID))
             .withConsumerStorageKey("TestConsumers")
-            .withDeliveryMessages("test.shopcore.delivery");
+            .withDeliveryMessages("test.shopcore.delivery")
+            .withDebugDeliveryMessages(); // the test shop is a debugging fixture
 
     public TestShopBlockEntity(BlockPos pos, BlockState state) {
         super(TestShopRegistry.TEST_SHOP_BLOCK_ENTITY.get(), pos, state, DEFINITION);

@@ -3,6 +3,7 @@ package com.y271727uy.shopcore.core.order.interaction;
 import com.y271727uy.shopcore.core.consumer.common.ConsumerActor;
 import com.y271727uy.shopcore.core.consumer.common.ConsumerMemory;
 import com.y271727uy.shopcore.core.consumer.common.wait.QueueConsumerPhase;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
@@ -20,9 +21,21 @@ public final class CustomerDeliveryEligibility {
         if (memory.orderId(actor).isEmpty()) {
             return Optional.of(OrderInteractionStatus.NO_ORDER);
         }
-        if (memory.phase(actor) == QueueConsumerPhase.WAITING_FOR_ORDER) {
-            return Optional.of(OrderInteractionStatus.ORDER_NOT_RECORDED);
+        return phaseRejection(memory.phase(actor));
+    }
+
+    /**
+     * Why a consumer in {@code phase} cannot take a delivery, or empty when it can. Only a consumer whose order has
+     * been taken ({@link QueueConsumerPhase#WAITING_FOR_DELIVERY}) accepts goods: the order is attached when the
+     * consumer spawns, so consumers still entering, queuing or waiting to order must not accept goods early.
+     */
+    public static Optional<OrderInteractionStatus> phaseRejection(@Nullable QueueConsumerPhase phase) {
+        if (phase == QueueConsumerPhase.WAITING_FOR_DELIVERY) {
+            return Optional.empty();
         }
-        return Optional.empty();
+        if (phase == QueueConsumerPhase.LEAVING || phase == QueueConsumerPhase.DONE) {
+            return Optional.of(OrderInteractionStatus.ORDER_NOT_ACTIVE);
+        }
+        return Optional.of(OrderInteractionStatus.ORDER_NOT_RECORDED);
     }
 }

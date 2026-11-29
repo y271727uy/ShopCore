@@ -99,8 +99,9 @@ public final class OrderInteractionService {
         if (input.isEmpty()) {
             return OrderDeliveryInteractionResult.failed(OrderInteractionStatus.INPUT_EMPTY);
         }
-        if (memory.phase(actor) == QueueConsumerPhase.WAITING_FOR_ORDER) {
-            return OrderDeliveryInteractionResult.failed(OrderInteractionStatus.ORDER_NOT_RECORDED);
+        Optional<OrderInteractionStatus> phaseRejection = CustomerDeliveryEligibility.phaseRejection(memory.phase(actor));
+        if (phaseRejection.isPresent()) {
+            return OrderDeliveryInteractionResult.failed(phaseRejection.get());
         }
 
         ShopOrderBook orderBook = holder.shopcore$orderBook();

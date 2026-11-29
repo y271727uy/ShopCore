@@ -21,7 +21,6 @@ StartupEvents.registry('block', e => {
             .build())
         .withConsumerSource(ConsumerSources.villager())
         .withOpeningHours(OpeningHours.DAY)
-        .withoutDebugDeliveryMessages()
     )
 })
 ```

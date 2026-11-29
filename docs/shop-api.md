@@ -87,7 +87,7 @@ ShopDefinition definition = ShopPresets.linearQueue(
 
 菜单项参数依次为物品或已配置菜单的引用、手动单价、每单最大数量。解析沿用原菜单候选解析器。该首批接口使用普通商品需求分类和单品订单。
 
-预设已经接好标准队列、顾客来源、订单周期和共用的交付反馈翻译（`ShopDefinition.DEFAULT_DELIVERY_MESSAGES`）。需要调整时使用返回的定义的 `with...` 方法：`withConsumerSource`、`withQueue`、`withConsumerStorageKey`（顾客名单的存档键名）、`withDeliveryMessages`（自有翻译键前缀）、`withOpeningHours`、`withoutDebugDeliveryMessages`。也可以把第二个参数换成 `AcceptedItems`，使用玩家在店里录入菜单的默认菜单基础。定义 ID 标识配置/开店规则，不是实体店铺的唯一 ID；每家实体店仍创建自己的 UUID。
+预设已经接好标准队列、顾客来源、订单周期和共用的交付反馈翻译（`ShopDefinition.DEFAULT_DELIVERY_MESSAGES`）。需要调整时使用返回的定义的 `with...` 方法：`withConsumerSource`、`withQueue`、`withConsumerStorageKey`（顾客名单的存档键名）、`withDeliveryMessages`（自有翻译键前缀）、`withOpeningHours`、`withDebugDeliveryMessages`（每次交付在聊天栏打一行调试信息，默认关闭，只在调试时打开）。也可以把第二个参数换成 `AcceptedItems`，使用玩家在店里录入菜单的默认菜单基础。定义 ID 标识配置/开店规则，不是实体店铺的唯一 ID；每家实体店仍创建自己的 UUID。
 
 不想自己写方块实体时，用 `ShopRegistrar` 一次注册方块、物品和方块实体类型：
 
