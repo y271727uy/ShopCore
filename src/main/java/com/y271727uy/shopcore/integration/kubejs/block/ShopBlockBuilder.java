@@ -3,6 +3,7 @@ package com.y271727uy.shopcore.integration.kubejs.block;
 import com.y271727uy.shopcore.api.shop.DefinedShopBlockEntity;
 import com.y271727uy.shopcore.api.shop.RegisteredShopBlock;
 import com.y271727uy.shopcore.api.shop.ShopBlockEntity;
+import com.y271727uy.shopcore.api.shop.ShopCatalog;
 import com.y271727uy.shopcore.api.shop.ShopDefinition;
 import dev.latvian.mods.kubejs.block.BlockBuilder;
 import dev.latvian.mods.kubejs.client.LangEventJS;
@@ -65,6 +66,7 @@ public class ShopBlockBuilder extends BlockBuilder {
     public void createAdditionalObjects() {
         super.createAdditionalObjects();
         ShopDefinition shop = requireDefinition();
+        ShopCatalog.add(new ShopCatalog.Entry(id, shop, ShopCatalog.Origin.KUBEJS, "kubejs", this));
         blockEntityType = new ShopBlockEntityTypeBuilder(id, this);
         RegistryInfo.BLOCK_ENTITY_TYPE.addBuilder(blockEntityType);
         RegistryInfo.ITEM.addBuilder(new ShopDailyItemBuilder(newID("", "_daily"), shop));

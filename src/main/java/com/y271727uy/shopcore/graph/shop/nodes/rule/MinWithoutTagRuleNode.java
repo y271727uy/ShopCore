@@ -18,7 +18,7 @@ public class MinWithoutTagRuleNode extends RuleNode {
     public String tag = "";
 
     @Override
-    public int getMinWidth() {
+    public int defaultWidth() {
         return 140;
     }
 

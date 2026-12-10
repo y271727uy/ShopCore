@@ -20,3 +20,19 @@ Shops.linearQueue("snack_stand")
     .register();
 
 // 会自动得到：shopcore:snack_stand（方块和物品）、shopcore:snack_stand_daily（日报），都在 ShopCore 的创造标签页里。
+
+// 其他可选设置（写在 .register() 之前）：
+//   .texture("minecraft:block/barrel_side")   方块做成六面同一贴图的整块，代替 .model(...)
+//   .sound("stone")                           方块声音："wood"（默认）/ "stone" / "gravel" / "grass" / "sand" / "crop" / "glass" / "none"
+//   .hardness(3.5)                            挖掘硬度，默认 2
+//   .easyNpc("humanoid", "zombie_villager")   顾客：Easy NPC（"humanoid" / "zombie" / "skeleton" / "zombie_villager"）
+//   .touhouLittleMaid()                       顾客：车万女仆
+//   .requireListings(2)                       另加一条：至少 2 个菜单项
+//   .requireListingsWithout(1, "forge:drinks") 另加一条：至少 1 个菜单项不在这个物品标签里
+//   .debugDeliveryMessages(true)              每次交付在聊天栏打一行调试信息（默认关）
+// 直线排队（linearQueue）专用：
+//   .serviceSlots(2)   同时接待几位    .spawnX(12)   顾客出现的位置    .exitX(-10)   离开时走到的位置
+//   .lineZ(1.5)        队伍离柜台多远  .queueSpacing(1.5) 排队间距      .moveSpeed(1)  走路速度
+// 柜台排队（counterQueue）专用：
+//   .queueLength(5)    柜台后面排几位（默认 3）
+// 节点图编辑器（/shopcore graph）的「导出 CraftTweaker 脚本」写出来的就是这种格式。

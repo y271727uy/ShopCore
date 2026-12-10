@@ -1,6 +1,7 @@
 package com.y271727uy.shopcore.gametest;
 
 import com.y271727uy.shopcore.ShopcoreMod;
+import com.y271727uy.shopcore.gametest.graph.CraftTweakerExportChecks;
 import com.y271727uy.shopcore.gametest.graph.ShopDocPersistenceChecks;
 import com.y271727uy.shopcore.gametest.graph.ShopGraphCompileChecks;
 import net.minecraft.gametest.framework.GameTest;
@@ -68,13 +69,28 @@ public final class GraphDataGameTest {
     }
 
     @GameTest(template = TEMPLATE)
-    public static void graphShopNodeCount(GameTestHelper helper) {
-        run(helper, ShopGraphCompileChecks::shopNodeCount);
+    public static void graphMultipleShops(GameTestHelper helper) {
+        run(helper, ShopGraphCompileChecks::multipleShops);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void graphImportedShopsCompileTheSame(GameTestHelper helper) {
+        run(helper, ShopGraphCompileChecks::importedShopsCompileTheSame);
     }
 
     @GameTest(template = TEMPLATE)
     public static void graphSavedGraphCompilesTheSame(GameTestHelper helper) {
         run(helper, ShopGraphCompileChecks::savedGraphCompilesTheSame);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void graphClipboardRoundTrip(GameTestHelper helper) {
+        run(helper, ShopGraphCompileChecks::clipboardRoundTrip);
+    }
+
+    @GameTest(template = TEMPLATE)
+    public static void graphCraftTweakerExport(GameTestHelper helper) {
+        run(helper, CraftTweakerExportChecks::shopsMatchTheirScript);
     }
 
     private interface Check {

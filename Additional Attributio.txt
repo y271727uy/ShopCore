@@ -12,7 +12,7 @@ Article 1 - Nature of the Agreement
 
 1.1 This "Additional Attribution" (hereinafter referred to as "this Supplementary Agreement") is an additional license term applicable to this Project.
 
-1.2 Except for matters expressly provided in this Supplementary Agreement, the licensing, copying, modification, linking, republication, and other related rights of the Project code remain subject to the GNU Lesser General Public License v3.0 (hereinafter referred to as "LGPL-3.0") and its applicable terms attached to the Project.
+1.2 Except for matters expressly provided in this Supplementary Agreement, the licensing, copying, modification, linking, republication, and other related rights of the Project code remain subject to the GNU General Public License v3.0 (hereinafter referred to as "GPL-3.0") and its applicable terms attached to the Project.
 
 1.3 This Supplementary Agreement is intended to stipulate the attribution, attribution, and related information retention requirements of the copyright owner of this Project, and should not be construed as granting third-party rights that the Licensor does not possess.
 
@@ -42,7 +42,7 @@ Article 3 - Default Attribution Obligations
 
 3.1 Unless otherwise expressly provided in this Supplementary Agreement, any Distributed Work that distributes Licensed Content shall fulfill the attribution obligations stipulated in this Article.
 
-3.2 Distributors may not claim automatic Attribution Waiver on the grounds that this Project is provided free of charge, publicly released, publicly downloadable, licensed under LGPL-3.0, or for other similar reasons.
+3.2 Distributors may not claim automatic Attribution Waiver on the grounds that this Project is provided free of charge, publicly released, publicly downloadable, licensed under GPL-3.0, or for other similar reasons.
 
 3.3 Distributors shall retain complete and accurate Attribution Information in Distributed Works, and shall not intentionally delete, hide, modify, or otherwise make it difficult for ordinary users to reasonably identify the authorship or source relationship between the Licensor and this Project.
 
@@ -132,7 +132,7 @@ Article 8 - No Circumvention of Attribution Obligations
 
 8.2 Distributors shall not deny the applicability of this Supplementary Agreement to their distribution acts by claiming that this Project is merely a dependency, library, component, prerequisite mod, internal component, or other technical classification.
 
-8.3 This Article does not limit rights expressly guaranteed by LGPL-3.0 or other applicable licenses.
+8.3 This Article does not limit rights expressly guaranteed by GPL-3.0 or other applicable licenses.
 
 ────────────────────────────────────
 
@@ -150,7 +150,7 @@ Article 9 - Third-Party Content
 
 Article 10 - Relationship with the Base License
 
-10.1 This Supplementary Agreement should not be construed as granting distributors rights beyond those permitted by LGPL-3.0.
+10.1 This Supplementary Agreement should not be construed as granting distributors rights beyond those permitted by GPL-3.0.
 
 10.2 If any provision of this Supplementary Agreement conflicts with mandatory legal provisions applicable to this Project or provisions in the base license that cannot be legally modified, this Supplementary Agreement shall be interpreted and applied to the maximum extent permitted by law.
 
@@ -214,7 +214,7 @@ Copyright © 2026 y271727uy
 
 1.1 本《Additional Attributio》（以下简称“本附加协议”）是适用于本项目的附加许可证条款。
 
-1.2 除本附加协议明确规定的事项外，本项目代码的许可、复制、修改、链接、再发布及其他相关权利，仍受项目所附 GNU Lesser General Public License v3.0（以下简称“LGPL-3.0”）及其适用条款约束。
+1.2 除本附加协议明确规定的事项外，本项目代码的许可、复制、修改、链接、再发布及其他相关权利，仍受项目所附 GNU General Public License v3.0（以下简称“GPL-3.0”）及其适用条款约束。
 
 1.3 本附加协议旨在规定本项目版权所有者的署名、归属及相关信息保留要求，不应被解释为授予许可方并不拥有的第三方权利。
 
@@ -244,7 +244,7 @@ Copyright © 2026 y271727uy
 
 3.1 除非本附加协议另有明确规定，任何分发受许可内容的分发作品均应履行本条规定的署名义务。
 
-3.2 分发者不得因本项目免费提供、公开发布、可公开下载、采用 LGPL-3.0 许可或其他类似原因，而主张其自动获得署名豁免。
+3.2 分发者不得因本项目免费提供、公开发布、可公开下载、采用 GPL-3.0 许可或其他类似原因，而主张其自动获得署名豁免。
 
 3.3 分发者应在分发作品中保留完整且准确的署名信息，不得故意删除、隐藏、修改或以其他方式使普通用户难以合理识别许可方与本项目之间的作者或来源关系。
 
@@ -334,7 +334,7 @@ Copyright © 2026 y271727uy
 
 8.2 分发者不得通过声称本项目仅作为依赖项、库、组件、前置模组、内部组件或其他技术分类，而否认本附加协议对其分发行为的适用。
 
-8.3 本条不限制 LGPL-3.0 或其他适用许可证所明确保障的权利。
+8.3 本条不限制 GPL-3.0 或其他适用许可证所明确保障的权利。
 
 ────────────────────────────────────
 
@@ -352,7 +352,7 @@ Copyright © 2026 y271727uy
 
 第十条　与基础许可证的关系
 
-10.1 本附加协议不应被解释为授予分发者超出 LGPL-3.0 所允许范围之外的权利。
+10.1 本附加协议不应被解释为授予分发者超出 GPL-3.0 所允许范围之外的权利。
 
 10.2 如果本附加协议的任何条款与适用于本项目的强制性法律规定或基础许可证中不可合法修改的条款发生冲突，应在法律允许的最大范围内解释和适用本附加协议。
 

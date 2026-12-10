@@ -1,5 +1,6 @@
 package com.y271727uy.shopcore.api.menu;
 
+import com.y271727uy.shopcore.api.economic.price.PriceQuote;
 import com.y271727uy.shopcore.core.economic.price.DeclaredPrices;
 import com.y271727uy.shopcore.core.economic.price.Price;
 import net.minecraft.core.registries.Registries;
@@ -11,8 +12,11 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 /**
@@ -23,35 +27,53 @@ import java.util.Set;
  * built before registries or tags are loaded.
  */
 public final class AcceptedItems {
-    private static final AcceptedItems ANY = new AcceptedItems(Set.of(), List.of(), true);
+    private static final AcceptedItems ANY = new AcceptedItems(Set.of(), List.of(), true, List.of(), Map.of());
 
     private final Set<ResourceLocation> items;
-    private final List<TagKey<Item>> tags;
+    private final List<ResourceLocation> tagIds;
+    /** The tag keys of {@link #tagIds}, made on first use so building needs no bootstrapped game. */
+    private volatile List<TagKey<Item>> tags;
     private final boolean any;
+    /** The entries as written, in order, for tools that show or rewrite the shop (e.g. the graph editor). */
+    private final List<String> entries;
+    /** The price each entry was registered with by {@link Priced}; empty for {@link #of}. */
+    private final Map<String, PriceQuote> prices;
 
-    private AcceptedItems(Set<ResourceLocation> items, List<TagKey<Item>> tags, boolean any) {
+    private AcceptedItems(Set<ResourceLocation> items, List<ResourceLocation> tagIds, boolean any, List<String> entries,
+                          Map<String, PriceQuote> prices) {
         this.items = items;
-        this.tags = tags;
+        this.tagIds = tagIds;
         this.any = any;
+        this.entries = entries;
+        this.prices = prices;
     }
 
     /** Listed items and tags, e.g. {@code of("minecraft:bread", "#minecraft:fishes")}. */
     public static AcceptedItems of(String... entries) {
+        return create(entries, Map.of());
+    }
+
+    private static AcceptedItems create(String[] entries, Map<String, PriceQuote> prices) {
         Objects.requireNonNull(entries, "entries");
         Set<ResourceLocation> items = new HashSet<>();
-        List<TagKey<Item>> tags = new ArrayList<>();
+        List<ResourceLocation> tags = new ArrayList<>();
+        List<String> written = new ArrayList<>();
         for (String raw : entries) {
             String entry = Objects.requireNonNull(raw, "entry").trim();
             if (entry.startsWith("#")) {
-                tags.add(TagKey.create(Registries.ITEM, parse(entry.substring(1), raw)));
+                ResourceLocation tag = parse(entry.substring(1), raw);
+                tags.add(tag);
+                written.add("#" + tag);
             } else {
-                items.add(parse(entry, raw));
+                ResourceLocation item = parse(entry, raw);
+                items.add(item);
+                written.add(item.toString());
             }
         }
         if (items.isEmpty() && tags.isEmpty()) {
             throw new IllegalArgumentException("entries cannot be empty");
         }
-        return new AcceptedItems(Set.copyOf(items), List.copyOf(tags), false);
+        return new AcceptedItems(Set.copyOf(items), List.copyOf(tags), false, List.copyOf(written), Map.copyOf(prices));
     }
 
     /**
@@ -68,6 +90,7 @@ public final class AcceptedItems {
     /** Builder for {@link #priced()}. */
     public static final class Priced {
         private final List<String> entries = new ArrayList<>();
+        private final Map<String, PriceQuote> prices = new LinkedHashMap<>();
 
         private Priced() {
         }
@@ -81,17 +104,38 @@ public final class AcceptedItems {
         public Priced add(String itemOrTagId, int basicPrice, int addPrice, int reputation) {
             DeclaredPrices.declare(itemOrTagId, Price.of(basicPrice, addPrice, reputation));
             entries.add(itemOrTagId);
+            prices.put(normalize(itemOrTagId), new PriceQuote(basicPrice, addPrice, reputation));
             return this;
         }
 
         public AcceptedItems build() {
-            return of(entries.toArray(String[]::new));
+            return create(entries.toArray(String[]::new), prices);
         }
     }
 
     /** Accepts every item; the shop menu is limited only by what the player records and by prices. */
     public static AcceptedItems any() {
         return ANY;
+    }
+
+    /** Whether every item is accepted ({@link #any()}); {@link #entries()} is then empty. */
+    public boolean isAny() {
+        return any;
+    }
+
+    /**
+     * The listed entries in the order they were given, normalized: {@code minecraft:apple}, {@code #forge:fruits}.
+     */
+    public List<String> entries() {
+        return entries;
+    }
+
+    /**
+     * The price {@code entry} (as in {@link #entries()}) was registered with here through {@link #priced()}. The
+     * price in effect can differ when another gameplay declared a lower one or the price settings override it.
+     */
+    public Optional<PriceQuote> registeredPrice(String entry) {
+        return Optional.ofNullable(prices.get(entry));
     }
 
     public boolean accepts(ItemStack stack) {
@@ -105,12 +149,27 @@ public final class AcceptedItems {
         if (id != null && items.contains(id)) {
             return true;
         }
-        for (TagKey<Item> tag : tags) {
+        for (TagKey<Item> tag : tagKeys()) {
             if (stack.is(tag)) {
                 return true;
             }
         }
         return false;
+    }
+
+    private List<TagKey<Item>> tagKeys() {
+        List<TagKey<Item>> keys = tags;
+        if (keys == null) {
+            keys = tagIds.stream().map(id -> TagKey.create(Registries.ITEM, id)).toList();
+            tags = keys;
+        }
+        return keys;
+    }
+
+    private static String normalize(String raw) {
+        String entry = Objects.requireNonNull(raw, "entry").trim();
+        boolean tag = entry.startsWith("#");
+        return (tag ? "#" : "") + parse(tag ? entry.substring(1) : entry, raw);
     }
 
     private static ResourceLocation parse(String id, String raw) {

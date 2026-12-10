@@ -1,16 +1,24 @@
 package com.y271727uy.shopcore.graph.editor.ui;
 
 import com.lowdragmc.lowdraglib.gui.widget.codeeditor.CodeEditorWidget;
-import com.lowdragmc.lowdraglib.gui.widget.codeeditor.language.Languages;
+import com.lowdragmc.lowdraglib.gui.widget.codeeditor.language.LanguageDefinition;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.List;
 
-/** LDLib's code editor with JavaScript highlighting, made read-only: it shows generated scripts. */
+/** LDLib's code editor made read-only: it shows generated scripts, highlighted by {@link ScriptLanguages}. */
 public class ReadOnlyCodeView extends CodeEditorWidget {
     public ReadOnlyCodeView(int x, int y, int width, int height) {
         super(x, y, width, height);
-        codeEditor.setLanguageDefinition(Languages.JAVASCRIPT);
+        ScriptLanguages.applyColors(codeEditor.getStyleManager());
+        codeEditor.setLanguageDefinition(ScriptLanguages.KUBEJS);
+    }
+
+    /** Highlights the text as {@code language} from now on, restyling what is shown. */
+    public void setLanguage(LanguageDefinition language) {
+        codeEditor.setLanguageDefinition(language);
+        setLines(new ArrayList<>(getLines()));
     }
 
     /** Replaces the shown text when it changed (keeps the scroll position otherwise). */

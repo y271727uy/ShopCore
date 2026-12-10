@@ -8,44 +8,70 @@ import net.minecraft.resources.ResourceLocation;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * Turns a shop graph into a {@link ShopDoc}: runs the nodes in dependency order (LDLib's {@link GraphProcessor}),
- * takes the shop the single {@link ShopNode} assembled and validates it, attaching each problem to the node that
- * produced the faulty part.
+ * Turns a shop graph into {@link ShopDoc}s, one per {@link ShopNode}: runs the nodes in dependency order (LDLib's
+ * {@link GraphProcessor}), takes the shop each shop node assembled and validates it, attaching each problem to the
+ * node that produced the faulty part. Nodes may feed several shops (one consumer node wired into two shop nodes).
  */
 public final class ShopGraphCompiler {
     private ShopGraphCompiler() {
     }
 
+    /** One shop of the graph and the shop node that assembled it. */
+    public record CompiledShop(String nodeGuid, ShopDoc shop) {
+    }
+
     /**
-     * @param shop     the assembled shop, or {@code null} when the graph has no shop node or could not run
+     * @param shops    the assembled shops in graph order; empty when the graph has no shop node or could not run
      * @param problems everything found, errors and warnings
      */
-    public record Result(@Nullable ShopDoc shop, List<GraphProblem> problems) {
+    public record Result(List<CompiledShop> shops, List<GraphProblem> problems) {
         public Result {
+            shops = List.copyOf(shops);
             problems = List.copyOf(problems);
         }
 
-        /** Whether a script can be exported: a shop exists and nothing is an error. */
+        /** The first shop, or {@code null}. */
+        @Nullable
+        public ShopDoc shop() {
+            return shops.isEmpty() ? null : shops.get(0).shop();
+        }
+
+        public List<ShopDoc> docs() {
+            return shops.stream().map(CompiledShop::shop).toList();
+        }
+
+        /** Whether a script can be exported: there are shops and nothing is an error. */
         public boolean exportable() {
-            return shop != null && !GraphProblem.hasErrors(problems);
+            return !shops.isEmpty() && !GraphProblem.hasErrors(problems);
         }
     }
 
     /** @param itemExists whether an item id is registered; {@code null} skips that check */
     public static Result compile(BaseGraph graph, @Nullable Predicate<ResourceLocation> itemExists) {
-        List<GraphProblem> problems = new ArrayList<>();
-        List<ShopNode> shops = graph.nodes.stream()
+        return compile(graph, itemExists, null);
+    }
+
+    /**
+     * @param itemExists   whether an item id is registered; {@code null} skips that check
+     * @param registeredBy for a shop id already registered in the game, who registered it (shown in a warning);
+     *                     {@code null} for a free id or to skip the check
+     */
+    public static Result compile(BaseGraph graph, @Nullable Predicate<ResourceLocation> itemExists,
+                                 @Nullable Function<String, String> registeredBy) {
+        Set<GraphProblem> problems = new LinkedHashSet<>();
+        List<ShopNode> shopNodes = graph.nodes.stream()
                 .filter(ShopNode.class::isInstance).map(ShopNode.class::cast).toList();
-        if (shops.isEmpty()) {
+        if (shopNodes.isEmpty()) {
             problems.add(GraphProblem.graphError("no_shop"));
-            return new Result(null, problems);
-        }
-        for (ShopNode extra : shops.subList(1, shops.size())) {
-            problems.add(GraphProblem.nodeError(extra.getGUID(), "extra_shop"));
+            return new Result(List.of(), List.copyOf(problems));
         }
 
         try {
@@ -57,18 +83,30 @@ public final class ShopGraphCompiler {
             processor.run();
         } catch (RuntimeException e) {
             problems.add(GraphProblem.graphError("process_failed", String.valueOf(e.getMessage())));
-            return new Result(null, problems);
+            return new Result(List.of(), List.copyOf(problems));
         }
 
-        ShopNode shopNode = shops.get(0);
-        ShopDoc shop = shopNode.built;
-        if (shop == null) {
-            problems.add(GraphProblem.nodeError(shopNode.getGUID(), "process_failed", "no output"));
-            return new Result(null, problems);
+        List<CompiledShop> shops = new ArrayList<>();
+        Set<String> ids = new HashSet<>();
+        for (ShopNode shopNode : shopNodes) {
+            ShopDoc shop = shopNode.built;
+            if (shop == null) {
+                problems.add(GraphProblem.nodeError(shopNode.getGUID(), "process_failed", "no output"));
+                continue;
+            }
+            shops.add(new CompiledShop(shopNode.getGUID(), shop));
+            if (!shop.id.isBlank() && !ids.add(shop.id)) {
+                problems.add(GraphProblem.nodeError(shopNode.getGUID(), "shop_id_duplicate", shop.id));
+            }
+            for (DocProblem problem : ShopDocValidator.validate(shop, itemExists)) {
+                problems.add(new GraphProblem(problem, shopNode.sourceOf(problem.path())));
+            }
+            String owner = registeredBy == null || shop.id.isBlank() ? null : registeredBy.apply(shop.id);
+            if (owner != null) {
+                problems.add(new GraphProblem(DocProblem.warning("id", "id_registered", shop.id, owner),
+                        shopNode.getGUID()));
+            }
         }
-        for (DocProblem problem : ShopDocValidator.validate(shop, itemExists)) {
-            problems.add(new GraphProblem(problem, shopNode.sourceOf(problem.path())));
-        }
-        return new Result(shop, problems);
+        return new Result(shops, List.copyOf(problems));
     }
 }

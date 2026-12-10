@@ -35,7 +35,7 @@ public class LinearQueueNode extends ShopGraphNode {
     public double moveSpeed = STANDARD.moveSpeed;
 
     @Override
-    public int getMinWidth() {
+    public int defaultWidth() {
         return 130;
     }
 

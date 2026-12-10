@@ -45,7 +45,7 @@ public class PricedItemNode extends ShopGraphNode {
     public int reputation = 0;
 
     @Override
-    public int getMinWidth() {
+    public int defaultWidth() {
         return 140;
     }
 

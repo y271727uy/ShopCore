@@ -64,7 +64,7 @@ public class ShopNode extends ShopGraphNode {
     private transient List<String> ruleSources = List.of();
 
     @Override
-    public int getMinWidth() {
+    public int defaultWidth() {
         return 160;
     }
 

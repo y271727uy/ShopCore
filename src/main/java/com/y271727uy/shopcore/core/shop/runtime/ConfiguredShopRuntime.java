@@ -487,6 +487,8 @@ public final class ConfiguredShopRuntime implements ShopRuntime, ShopBlockRuntim
                 rules.add(new MinListingCountRule(min.count()));
             } else if (rule instanceof OpeningRule.MinMatchingListings matching) {
                 rules.add(new MinMatchingListingCountRule(matching.count(), matching.item()));
+            } else if (rule instanceof OpeningRule.MinListingsWithoutTag without) {
+                rules.add(new MinMatchingListingCountRule(without.count(), without::counts));
             } else if (rule instanceof OpeningRule.MinNonSauceListings nonSauce) {
                 rules.add(new MinNonSauceListingCountRule(nonSauce.count()));
             } else {

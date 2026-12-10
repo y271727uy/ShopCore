@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 /**
  * Prices declared through the public API by gameplay code, kept apart from the hand-maintained
@@ -60,6 +61,11 @@ public final class DeclaredPrices {
         for (Map.Entry<String, Price> entry : DECLARED.entrySet()) {
             register(entry.getKey(), entry.getValue());
         }
+    }
+
+    /** The declared price of {@code itemOrTagId} ({@code minecraft:apple} or {@code #forge:fruits}), if any. */
+    public static synchronized Optional<Price> declared(String itemOrTagId) {
+        return Optional.ofNullable(DECLARED.get(normalize(itemOrTagId)));
     }
 
     public static synchronized List<String> declaredIds() {

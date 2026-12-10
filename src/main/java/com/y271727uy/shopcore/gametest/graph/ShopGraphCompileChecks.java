@@ -4,15 +4,28 @@ import com.lowdragmc.lowdraglib.gui.graphprocessor.data.BaseGraph;
 import com.lowdragmc.lowdraglib.gui.graphprocessor.data.BaseNode;
 import com.lowdragmc.lowdraglib.gui.graphprocessor.data.PortEdge;
 import com.lowdragmc.lowdraglib.utils.Position;
+import com.y271727uy.shopcore.api.consumer.ConsumerSources;
+import com.y271727uy.shopcore.api.consumer.EasyNpcConsumer;
+import com.y271727uy.shopcore.api.consumer.queue.CounterQueue;
+import com.y271727uy.shopcore.api.consumer.queue.LinearQueue;
+import com.y271727uy.shopcore.api.factory.ShopPresets;
+import com.y271727uy.shopcore.api.menu.AcceptedItems;
+import com.y271727uy.shopcore.api.shop.ShopCatalog;
+import com.y271727uy.shopcore.api.shop.ShopDefinition;
 import com.y271727uy.shopcore.api.shop.opening.OpeningHours;
+import com.y271727uy.shopcore.api.shop.opening.OpeningRule;
 import com.y271727uy.shopcore.graph.compile.GraphProblem;
 import com.y271727uy.shopcore.graph.compile.ShopGraphCompiler;
+import com.y271727uy.shopcore.graph.data.GraphClipboard;
 import com.y271727uy.shopcore.graph.data.ShopGraphDocument;
 import com.y271727uy.shopcore.graph.data.shop.CounterQueueDoc;
 import com.y271727uy.shopcore.graph.data.shop.MinWithoutTagRuleDoc;
 import com.y271727uy.shopcore.graph.data.shop.ShopDoc;
 import com.y271727uy.shopcore.graph.data.shop.VillagerConsumerDoc;
 import com.y271727uy.shopcore.graph.emit.KubeJsShopEmitter;
+import com.y271727uy.shopcore.graph.importer.BlockFactsReader;
+import com.y271727uy.shopcore.graph.importer.ShopDefinitionReader;
+import com.y271727uy.shopcore.graph.importer.ShopGraphBuilder;
 import com.y271727uy.shopcore.graph.shop.nodes.ShopNode;
 import com.y271727uy.shopcore.graph.shop.nodes.consumer.VillagerConsumerNode;
 import com.y271727uy.shopcore.graph.shop.nodes.menu.PricedItemNode;
@@ -20,8 +33,10 @@ import com.y271727uy.shopcore.graph.shop.nodes.queue.CounterQueueNode;
 import com.y271727uy.shopcore.graph.shop.nodes.queue.LinearQueueNode;
 import com.y271727uy.shopcore.graph.shop.nodes.rule.MinWithoutTagRuleNode;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Items;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -49,6 +64,11 @@ public final class ShopGraphCompileChecks {
 
         PortEdge wire(BaseNode from, String outField, BaseNode to, String inField) {
             return graph.connect(to.getPort(inField), from.getPort(outField));
+        }
+
+        BaseNode node(String guid) {
+            return graph.nodes.stream().filter(node -> node.getGUID().equals(guid)).findFirst()
+                    .orElseThrow(() -> new IllegalStateException("no node " + guid));
         }
 
         ShopGraphCompiler.Result compile() {
@@ -123,6 +143,18 @@ public final class ShopGraphCompileChecks {
         result = stall.graph().compile();
         check(result.exportable(), "exportable once the tag is set: " + describe(result));
         check(Objects.requireNonNull(result.shop()).rules.get(0) instanceof MinWithoutTagRuleDoc, "rule kept");
+
+        // A wired queue node's problem is on the queue node, found through the live wire.
+        TestGraph graph = new TestGraph(new BaseGraph());
+        ShopNode shop = graph.add(ShopNode.class);
+        graph.wire(graph.add(PricedItemNode.class), "out", shop, "menu");
+        graph.wire(graph.add(VillagerConsumerNode.class), "out", shop, "consumers");
+        LinearQueueNode queue = graph.add(LinearQueueNode.class);
+        queue.serviceSlots = 0;
+        graph.wire(queue, "out", shop, "queue");
+        result = graph.compile();
+        check(hasProblem(result, queue.getGUID(), "service_slots_invalid"), "queue problem on the queue: " + describe(result));
+        equal(queue.getGUID(), shop.upstreamGuid("queue"), "upstream of a live wire");
     }
 
     /** LDLib leaves a field's value behind when its wire is removed; the compiler must not use it. */
@@ -136,15 +168,93 @@ public final class ShopGraphCompileChecks {
         check(hasProblem(result, stall.shop().getGUID(), "menu_empty"), "menu_empty: " + describe(result));
     }
 
-    /** No shop node, or more than one. */
-    public static void shopNodeCount() {
+    /** No shop node; several shops sharing nodes; two shops with one id. */
+    public static void multipleShops() {
         ShopGraphCompiler.Result empty = ShopGraphCompiler.compile(new BaseGraph(), null);
-        check(empty.shop() == null && hasProblem(empty, null, "no_shop"), "no_shop: " + describe(empty));
+        check(empty.shops().isEmpty() && hasProblem(empty, null, "no_shop"), "no_shop: " + describe(empty));
 
         FruitStall stall = fruitStall(new BaseGraph());
-        ShopNode extra = stall.graph().add(ShopNode.class);
-        ShopGraphCompiler.Result result = stall.graph().compile();
-        check(hasProblem(result, extra.getGUID(), "extra_shop"), "extra_shop: " + describe(result));
+        TestGraph graph = stall.graph();
+        ShopNode bakery = graph.add(ShopNode.class);
+        bakery.id = "kubejs:bakery";
+        PricedItemNode bread = graph.add(PricedItemNode.class);
+        bread.item = Items.BREAD;
+        graph.wire(bread, "out", bakery, "menu");
+        // The bakery shares the fruit stall's consumer and queue nodes.
+        String consumers = Objects.requireNonNull(stall.shop().upstreamGuid("consumers"), "consumers wire");
+        String queue = Objects.requireNonNull(stall.shop().upstreamGuid("queue"), "queue wire");
+        graph.wire(graph.node(consumers), "out", bakery, "consumers");
+        graph.wire(graph.node(queue), "out", bakery, "queue");
+
+        ShopGraphCompiler.Result result = graph.compile();
+        check(result.exportable(), "two shops exportable: " + describe(result));
+        equal(List.of("kubejs:fruit_stall", "kubejs:bakery"), result.docs().stream().map(shop -> shop.id).toList(),
+                "shops in graph order");
+        equal(List.of("minecraft:bread"), result.docs().get(1).menu.stream().map(item -> item.item).toList(),
+                "bakery menu");
+        String script = KubeJsShopEmitter.emit(result.docs(), "check");
+        check(script.contains("event.create('fruit_stall'") && script.contains("event.create('bakery'"), script);
+
+        bakery.id = "kubejs:fruit_stall";
+        result = graph.compile();
+        check(hasProblem(result, bakery.getGUID(), "shop_id_duplicate"), "shop_id_duplicate: " + describe(result));
+        check(!hasProblem(result, stall.shop().getGUID(), "shop_id_duplicate"), "first shop keeps its id");
+    }
+
+    /** A shop definition read back and laid out as nodes compiles to the same script. */
+    public static void importedShopsCompileTheSame() {
+        List<ShopDefinition> definitions = new ArrayList<>();
+        definitions.add(ShopPresets.linearQueue(ResourceLocation.fromNamespaceAndPath("kubejs", "check_fruit"),
+                        AcceptedItems.priced().add("minecraft:apple", 4, 0, 1).add("#forge:fruits", 3).build())
+                .withQueue(LinearQueue.standard().withServiceSlots(2))
+                .withOpeningHours(OpeningHours.DAY)
+                .withOpeningRule(OpeningRule.minListings(2)));
+        definitions.add(ShopPresets.counterQueue(ResourceLocation.fromNamespaceAndPath("kubejs", "check_bar"),
+                        AcceptedItems.priced().add("minecraft:potion", 5).build())
+                .withConsumerSource(ConsumerSources.easyNpc(EasyNpcConsumer.ZOMBIE, EasyNpcConsumer.ZOMBIE_VILLAGER))
+                .withQueue(CounterQueue.straight(4))
+                .withOpeningRule(OpeningRule.minListingsWithout(1, ResourceLocation.fromNamespaceAndPath("forge", "drinks"))));
+        for (ShopDefinition definition : definitions) {
+            checkImport(definition, new ShopDefinitionReader.BlockFacts("Check", "", 3, "stone"));
+        }
+        // Every shop registered in this game, including ShopCore's own.
+        for (ShopCatalog.Entry entry : ShopCatalog.all()) {
+            checkImport(entry.definition(), BlockFactsReader.of(entry));
+        }
+    }
+
+    /** Copied nodes survive the clipboard text with the wires among them; wires to nodes left behind are dropped. */
+    public static void clipboardRoundTrip() {
+        FruitStall stall = fruitStall(new BaseGraph());
+        BaseGraph graph = stall.graph().graph;
+
+        String menuOnly = GraphClipboard.write(List.of(stall.apple(), stall.berries(), stall.shop()));
+        BaseGraph pasted = Objects.requireNonNull(GraphClipboard.read(menuOnly), "clipboard text reads back");
+        equal(3, pasted.nodes.size(), "copied nodes");
+        equal(2, pasted.edges.size(), "wires among the copied nodes (apple → berries → shop)");
+
+        String everything = GraphClipboard.write(graph.nodes);
+        ShopGraphCompiler.Result before = ShopGraphCompiler.compile(graph, BuiltInRegistries.ITEM::containsKey);
+        ShopGraphCompiler.Result after = ShopGraphCompiler.compile(
+                Objects.requireNonNull(GraphClipboard.read(everything)), BuiltInRegistries.ITEM::containsKey);
+        check(after.exportable(), "pasted graph exportable: " + describe(after));
+        equal(KubeJsShopEmitter.emit(before.docs(), "check"), KubeJsShopEmitter.emit(after.docs(), "check"),
+                "script of the pasted graph");
+
+        check(GraphClipboard.read("not graph nodes") == null, "other text is not read");
+        check(GraphClipboard.read("{shopcore_graph_clipboard:99,graph:{}}") == null, "newer formats are not read");
+    }
+
+    private static void checkImport(ShopDefinition definition, ShopDefinitionReader.BlockFacts block) {
+        ShopDoc read = ShopDefinitionReader.read(definition, block).shop();
+        BaseGraph graph = new BaseGraph();
+        ShopGraphBuilder.Built built = ShopGraphBuilder.build(graph, read, 0, 0);
+        ShopGraphCompiler.Result result = ShopGraphCompiler.compile(graph, BuiltInRegistries.ITEM::containsKey);
+        String what = "import of " + definition.id();
+        equal(1, result.shops().size(), what + ": one shop");
+        equal(built.shopNode().getGUID(), result.shops().get(0).nodeGuid(), what + ": the built shop node");
+        equal(KubeJsShopEmitter.emit(read, "check"), KubeJsShopEmitter.emit(result.docs(), "check"),
+                what + ": script after laying out as nodes");
     }
 
     /** A saved graph loads back with its node settings and compiles to the same shop. */

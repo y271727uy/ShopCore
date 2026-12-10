@@ -157,5 +157,24 @@ class KubeJsShopEmitterTest {
         assertEquals(Path.of("game", "kubejs", "startup_scripts", "shopcore_graph", "kubejs_fruit_stall.js"), file);
         assertEquals("example_food_stall.js",
                 ShopScriptExport.scriptFile(Path.of("game"), "example:food/stall").getFileName().toString());
+        assertEquals("market", ShopScriptExport.projectName("market.shop_graph"));
+        assertEquals("market", ShopScriptExport.projectName("market"));
+    }
+
+    /** Several shops go into one registry callback, separated by a blank line, in graph order. */
+    @Test
+    void severalShopsInOneScript() {
+        ShopDoc second = fruitStall();
+        second.id = "kubejs:bakery";
+        second.block.displayName = "";
+        second.block.texture = "";
+        String script = KubeJsShopEmitter.emit(java.util.List.of(fruitStall(), second), "market.shop_graph");
+        assertEquals(1, script.split("StartupEvents.registry", -1).length - 1, "one registry callback");
+        int fruit = script.indexOf("event.create('fruit_stall'");
+        int bakery = script.indexOf("event.create('bakery'");
+        assertTrue(fruit > 0 && bakery > fruit, script);
+        assertTrue(script.contains("    )\n\n  event.create('bakery'"), script);
+        assertTrue(script.endsWith("    )\n})\n"), script);
+        assertEquals(KubeJsShopEmitter.emit(fruitStall(), "x"), KubeJsShopEmitter.emit(java.util.List.of(fruitStall()), "x"));
     }
 }

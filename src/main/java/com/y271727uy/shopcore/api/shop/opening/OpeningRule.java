@@ -3,7 +3,6 @@ package com.y271727uy.shopcore.api.shop.opening;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.Objects;
@@ -15,7 +14,7 @@ import java.util.function.Predicate;
  * next runtime check) until the menu satisfies it again. Rules are configuration values; ShopCore checks them.
  */
 public sealed interface OpeningRule permits OpeningRule.MinListings, OpeningRule.MinMatchingListings,
-        OpeningRule.MinNonSauceListings {
+        OpeningRule.MinListingsWithoutTag, OpeningRule.MinNonSauceListings {
 
     /** At least {@code count} enabled menu entries. */
     static OpeningRule minListings(int count) {
@@ -29,8 +28,7 @@ public sealed interface OpeningRule permits OpeningRule.MinListings, OpeningRule
 
     /** At least {@code count} enabled menu entries offering an item outside the item tag {@code tag}. */
     static OpeningRule minListingsWithout(int count, ResourceLocation tag) {
-        TagKey<Item> key = TagKey.create(Registries.ITEM, Objects.requireNonNull(tag, "tag"));
-        return new MinMatchingListings(count, stack -> !stack.is(key));
+        return new MinListingsWithoutTag(count, tag);
     }
 
     /**
@@ -53,6 +51,19 @@ public sealed interface OpeningRule permits OpeningRule.MinListings, OpeningRule
         public MinMatchingListings {
             requireCount(count);
             Objects.requireNonNull(item, "item");
+        }
+    }
+
+    /** @see #minListingsWithout */
+    record MinListingsWithoutTag(int count, ResourceLocation tag) implements OpeningRule {
+        public MinListingsWithoutTag {
+            requireCount(count);
+            Objects.requireNonNull(tag, "tag");
+        }
+
+        /** Whether {@code stack} counts: it is outside the tag. */
+        public boolean counts(ItemStack stack) {
+            return !stack.is(TagKey.create(Registries.ITEM, tag));
         }
     }
 

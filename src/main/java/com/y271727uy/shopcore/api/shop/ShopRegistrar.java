@@ -1,6 +1,7 @@
 package com.y271727uy.shopcore.api.shop;
 
 import com.y271727uy.shopcore.core.shop.daily.ShopDailyItem;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -76,6 +77,8 @@ public final class ShopRegistrar {
         shop.blockEntityType = blockEntityTypes.register(name,
                 () -> BlockEntityType.Builder.<ShopBlockEntity>of(shop::newBlockEntity, shop.block.get()).build(null));
         shops.add(shop);
+        ShopCatalog.add(new ShopCatalog.Entry(ResourceLocation.fromNamespaceAndPath(modId, name), definition,
+                ShopCatalog.Origin.JAVA, modId, shop.block));
         synchronized (ALL) {
             ALL.add(shop);
         }

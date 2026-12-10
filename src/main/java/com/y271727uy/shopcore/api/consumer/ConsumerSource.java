@@ -24,6 +24,11 @@ public interface ConsumerSource {
     /** Creates a new mob that is not yet added to the level, or empty if none can be created. */
     Optional<Mob> create(ServerLevel level);
 
+    /** The {@link ConsumerSources} preset this source was made from; empty for custom sources. */
+    default Optional<ConsumerPreset> preset() {
+        return Optional.empty();
+    }
+
     /** Consumers of exactly one entity type. */
     static ConsumerSource of(Supplier<? extends EntityType<? extends Mob>> type) {
         Objects.requireNonNull(type, "type");

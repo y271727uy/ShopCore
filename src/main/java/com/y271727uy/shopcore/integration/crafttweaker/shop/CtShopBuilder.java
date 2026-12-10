@@ -6,6 +6,7 @@ import com.y271727uy.shopcore.api.consumer.ConsumerSource;
 import com.y271727uy.shopcore.api.consumer.ConsumerSources;
 import com.y271727uy.shopcore.api.consumer.EasyNpcConsumer;
 import com.y271727uy.shopcore.api.consumer.queue.CounterQueue;
+import com.y271727uy.shopcore.api.consumer.queue.LinearQueue;
 import com.y271727uy.shopcore.api.factory.ShopPresets;
 import com.y271727uy.shopcore.api.menu.AcceptedItems;
 import com.y271727uy.shopcore.api.shop.ShopDefinition;
@@ -14,11 +15,13 @@ import com.y271727uy.shopcore.api.shop.opening.OpeningRule;
 import com.y271727uy.shopcore.core.shop.scripted.ScriptedShops;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.SoundType;
 import org.openzen.zencode.java.ZenCodeType;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /** {@code mods.shopcore.ShopBuilder}: one shop being declared; finish with {@link #register()}. */
 @ZenRegister(loaders = CraftTweakerShops.LOADER)
@@ -30,7 +33,14 @@ public final class CtShopBuilder {
     private final List<OpeningRule> openingRules = new ArrayList<>();
     private boolean anyAccepted;
     private String name;
+    private static final Map<String, SoundType> SOUNDS = Map.of(
+            "wood", SoundType.WOOD, "stone", SoundType.STONE, "gravel", SoundType.GRAVEL, "grass", SoundType.GRASS,
+            "sand", SoundType.SAND, "crop", SoundType.CROP, "glass", SoundType.GLASS, "none", SoundType.EMPTY);
+
     private ResourceLocation model = ScriptedShops.DEFAULT_MODEL;
+    private ResourceLocation texture;
+    private SoundType sound = SoundType.WOOD;
+    private LinearQueue linearQueue = LinearQueue.standard();
     private float hardness = 2.0F;
     private ConsumerSource consumers = ConsumerSources.villager();
     private OpeningHours openingHours = OpeningHours.ALL_DAY;
@@ -55,6 +65,28 @@ public final class CtShopBuilder {
     @ZenCodeType.Method
     public CtShopBuilder model(String model) {
         this.model = new ResourceLocation(model);
+        return this;
+    }
+
+    /**
+     * Makes the block a full cube with this texture on every face, e.g. {@code "minecraft:block/barrel_side"};
+     * replaces {@link #model}.
+     */
+    @ZenCodeType.Method
+    public CtShopBuilder texture(String texture) {
+        this.texture = new ResourceLocation(texture);
+        return this;
+    }
+
+    /**
+     * The block's sound: {@code "wood"} (default), {@code "stone"}, {@code "gravel"}, {@code "grass"},
+     * {@code "sand"}, {@code "crop"}, {@code "glass"} or {@code "none"}.
+     */
+    @ZenCodeType.Method
+    public CtShopBuilder sound(String sound) {
+        SoundType type = SOUNDS.get(sound.trim().toLowerCase(Locale.ROOT));
+        if (type == null) throw new IllegalArgumentException("Unknown shop block sound '" + sound + "'; use one of " + SOUNDS.keySet());
+        this.sound = type;
         return this;
     }
 
@@ -120,6 +152,13 @@ public final class CtShopBuilder {
         return this;
     }
 
+    /** Also needs {@code count} enabled menu entries (an extra rule besides {@link #minimumListings}). */
+    @ZenCodeType.Method
+    public CtShopBuilder requireListings(int count) {
+        openingRules.add(OpeningRule.minListings(count));
+        return this;
+    }
+
     /** Also needs {@code count} menu entries that are more than sauce. */
     @ZenCodeType.Method
     public CtShopBuilder requireNonSauce(int count) {
@@ -138,6 +177,48 @@ public final class CtShopBuilder {
     @ZenCodeType.Method
     public CtShopBuilder queueLength(int length) {
         queueLength = length;
+        return this;
+    }
+
+    /** Linear queue only: consumers served at once (default 1). */
+    @ZenCodeType.Method
+    public CtShopBuilder serviceSlots(int slots) {
+        linearQueue = linearQueue.withServiceSlots(slots);
+        return this;
+    }
+
+    /** Linear queue only: where consumers appear, blocks along the counter (default 8). */
+    @ZenCodeType.Method
+    public CtShopBuilder spawnX(double x) {
+        linearQueue = linearQueue.withSpawnX(x);
+        return this;
+    }
+
+    /** Linear queue only: where served consumers walk off to (default -10). */
+    @ZenCodeType.Method
+    public CtShopBuilder exitX(double x) {
+        linearQueue = linearQueue.withExitX(x);
+        return this;
+    }
+
+    /** Linear queue only: the line's distance in front of the counter (default 1.5). */
+    @ZenCodeType.Method
+    public CtShopBuilder lineZ(double z) {
+        linearQueue = linearQueue.withLineZ(z);
+        return this;
+    }
+
+    /** Linear queue only: the gap between waiting consumers (default 1). */
+    @ZenCodeType.Method
+    public CtShopBuilder queueSpacing(double spacing) {
+        linearQueue = linearQueue.withQueueSpacing(spacing);
+        return this;
+    }
+
+    /** Linear queue only: how fast consumers walk (default 1). */
+    @ZenCodeType.Method
+    public CtShopBuilder moveSpeed(double speed) {
+        linearQueue = linearQueue.withMoveSpeed(speed);
         return this;
     }
 
@@ -160,15 +241,15 @@ public final class CtShopBuilder {
         AcceptedItems items = accepted.build();
         ShopDefinition definition = counterQueue
                 ? ShopPresets.counterQueue(id, items).withQueue(CounterQueue.straight(queueLength))
-                : ShopPresets.linearQueue(id, items);
+                : ShopPresets.linearQueue(id, items).withQueue(linearQueue);
         definition = definition.withConsumerSource(consumers)
                 .withOpeningHours(openingHours)
                 .withMinimumListings(minimumListings)
                 .withOpeningRules(openingRules.toArray(OpeningRule[]::new));
-        if (!debugDeliveryMessages) {
-            definition = definition.withoutDebugDeliveryMessages();
-        }
-        ScriptedShops.declare(id, definition, name == null ? null : Component.literal(name), model, hardness);
+        definition = debugDeliveryMessages ? definition.withDebugDeliveryMessages()
+                : definition.withoutDebugDeliveryMessages();
+        ScriptedShops.declare(id, definition, name == null ? null : Component.literal(name), model, texture, hardness,
+                sound);
         registered = true;
     }
 }

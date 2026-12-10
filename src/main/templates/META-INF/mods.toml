@@ -1,7 +1,7 @@
 modLoader="javafml"
 loaderVersion="${loader_version_range}"
 
-license="ARR"
+license="${mod_license}"
 
 [[mods]]
 modId="shopcore"

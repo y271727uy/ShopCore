@@ -3,6 +3,7 @@ package com.y271727uy.shopcore.core.shop.scripted;
 import com.google.gson.JsonObject;
 import com.y271727uy.shopcore.api.shop.DefinedShopBlockEntity;
 import com.y271727uy.shopcore.api.shop.ShopBlockEntity;
+import com.y271727uy.shopcore.api.shop.ShopCatalog;
 import com.y271727uy.shopcore.api.shop.ShopDefinition;
 import com.y271727uy.shopcore.core.shop.daily.ShopDailyItem;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.registries.RegisterEvent;
+import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -41,14 +43,28 @@ public final class ScriptedShops {
     /** Declares a shop; registered at the next block / item / block entity registry events. */
     public static synchronized Entry declare(ResourceLocation id, ShopDefinition definition, Component name,
                                              ResourceLocation model, float hardness) {
+        return declare(id, definition, name, model, null, hardness, SoundType.WOOD);
+    }
+
+    /**
+     * Declares a shop with every block setting.
+     *
+     * @param texture when set, the block is a full cube with this texture on all faces and {@code model} is unused
+     */
+    public static synchronized Entry declare(ResourceLocation id, ShopDefinition definition, Component name,
+                                             ResourceLocation model, @Nullable ResourceLocation texture,
+                                             float hardness, SoundType sound) {
         Objects.requireNonNull(id, "id");
+        Objects.requireNonNull(sound, "sound");
         for (Entry entry : ENTRIES) {
             if (entry.id.equals(id)) {
                 throw new IllegalArgumentException("Shop " + id + " is declared twice");
             }
         }
-        Entry entry = new Entry(id, definition, name, model, hardness);
+        Entry entry = new Entry(id, definition, name, model, texture, hardness, sound);
         ENTRIES.add(entry);
+        ShopCatalog.add(new ShopCatalog.Entry(id, definition, ShopCatalog.Origin.CRAFTTWEAKER, "crafttweaker",
+                () -> entry.block));
         return entry;
     }
 
@@ -59,7 +75,7 @@ public final class ScriptedShops {
     public static void registerBlocks(RegisterEvent.RegisterHelper<Block> helper) {
         for (Entry entry : all()) {
             BlockBehaviour.Properties properties = BlockBehaviour.Properties.of()
-                    .strength(entry.hardness).sound(SoundType.WOOD).noOcclusion();
+                    .strength(entry.hardness).sound(entry.sound).noOcclusion();
             entry.block = new ScriptedShopBlock(properties, entry::newBlockEntity, entry::shopName);
             helper.register(entry.id, entry.block);
         }
@@ -88,6 +104,17 @@ public final class ScriptedShops {
     public static void writeClientAssets(Path assetsRoot) throws IOException {
         for (Entry entry : all()) {
             String model = entry.model.toString();
+            if (entry.texture != null) {
+                // A textured shop is a plain cube: generate its block model.
+                model = entry.id.getNamespace() + ":block/" + entry.id.getPath();
+                JsonObject textures = new JsonObject();
+                textures.addProperty("all", entry.texture.toString());
+                JsonObject cube = new JsonObject();
+                cube.addProperty("parent", "minecraft:block/cube_all");
+                cube.add("textures", textures);
+                write(assetsRoot.resolve(entry.id.getNamespace()).resolve("models").resolve("block")
+                        .resolve(entry.id.getPath() + ".json"), cube.toString());
+            }
             JsonObject variants = new JsonObject();
             String[] facings = {"north", "east", "south", "west"};
             for (int i = 0; i < facings.length; i++) {
@@ -121,19 +148,24 @@ public final class ScriptedShops {
         private final ShopDefinition definition;
         private final Component name;
         private final ResourceLocation model;
+        @Nullable
+        private final ResourceLocation texture;
         private final float hardness;
+        private final SoundType sound;
         private Block block;
         private Item item;
         private Item daily;
         private BlockEntityType<ShopBlockEntity> type;
 
         private Entry(ResourceLocation id, ShopDefinition definition, Component name, ResourceLocation model,
-                      float hardness) {
+                      @Nullable ResourceLocation texture, float hardness, SoundType sound) {
             this.id = id;
             this.definition = Objects.requireNonNull(definition, "definition");
             this.name = name;
             this.model = Objects.requireNonNull(model, "model");
+            this.texture = texture;
             this.hardness = hardness;
+            this.sound = sound;
         }
 
         public ResourceLocation id() {
@@ -142,6 +174,12 @@ public final class ScriptedShops {
 
         public ShopDefinition definition() {
             return definition;
+        }
+
+        /** The texture of a textured (full cube) shop, or {@code null} for one with a model. */
+        @Nullable
+        public ResourceLocation texture() {
+            return texture;
         }
 
         /** The script's name, or the definition's translated name. */

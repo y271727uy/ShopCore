@@ -52,7 +52,7 @@ public class ShopcoreMod {
             com.y271727uy.shopcore.integration.crafttweaker.shop.CraftTweakerShops.register(modEventBus);
         }
         if (FMLEnvironment.dist == Dist.CLIENT && ModList.get().isLoaded("ldlib")) {
-            // Shop graph editor (/shopcore_graph); the class is only loaded on the client with LDLib.
+            // Shop graph editor (/shopcore graph); the class is only loaded on the client with LDLib.
             com.y271727uy.shopcore.graph.editor.ShopGraphClient.register();
         }
         ModMessages.register();

@@ -23,6 +23,8 @@ public class EasyNpcConsumerNode extends ShopGraphNode {
     public boolean zombie = false;
     @Configurable(name = GraphLang.FIELD + "skeleton")
     public boolean skeleton = false;
+    @Configurable(name = GraphLang.FIELD + "zombie_villager")
+    public boolean zombieVillager = false;
 
     @Override
     public void process() {
@@ -31,6 +33,7 @@ public class EasyNpcConsumerNode extends ShopGraphNode {
         if (humanoid) npc.types.add(EasyNpcConsumer.HUMANOID);
         if (zombie) npc.types.add(EasyNpcConsumer.ZOMBIE);
         if (skeleton) npc.types.add(EasyNpcConsumer.SKELETON);
+        if (zombieVillager) npc.types.add(EasyNpcConsumer.ZOMBIE_VILLAGER);
         out = npc;
     }
 }
